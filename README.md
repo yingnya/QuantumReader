@@ -14,12 +14,21 @@
 
 ## 下载与使用
 
-Android 客户端请在 [Releases](https://github.com/yingnya/QuantumReader/releases) 中下载 APK。手表端需要通过其他发布渠道获取和安装；本仓库不提供手表安装包。连接自己的手表，按客户端提示配置、认证后选择章节同步。
+Android 客户端发布后可在 [Releases](https://github.com/yingnya/QuantumReader/releases) 中下载 APK。手表端需要通过其他发布渠道获取和安装；本仓库不提供手表安装包。连接自己的手表，按客户端提示配置、认证后选择章节同步。
 
 请勿接受恢复出厂设置提示。若连接失败，先断开后重试。手表端不需要联网即可阅读已同步内容。
 
 ## 关于本仓库
 
-本仓库仅用于发布和暂存 Android 客户端，不公开项目源码，不代表开源授权。
+本仓库用于介绍量子阅读器及暂存 Android 客户端发布信息。当前仓库仅包含介绍文档。
 
 开发者：QuantStrato
+
+## 项目致谢
+
+蓝牙通信与认证方案的研究参考了以下开源项目，感谢其作者与贡献者：
+
+- [HuaSideload](https://github.com/burak4arslan/huawei-watch-sideload-ios)（AGPL-3.0）：轻鸿蒙手表的双向通信与开发示例。参考版本：[5c85523](https://github.com/burak4arslan/huawei-watch-sideload-ios/tree/5c85523f8079c710295bce79bc31d24c619067e5)。
+- [Gadgetbridge](https://codeberg.org/Freeyourgadget/Gadgetbridge)（AGPL-3.0）：华为设备蓝牙协议与配对研究。参考版本：[a0948ee](https://github.com/Freeyourgadget/Gadgetbridge/tree/a0948ee1cbc2a870f91d313f8e37df5f524465f7)。
+
+第三方项目仍适用各自的许可；致谢不替代许可义务。
