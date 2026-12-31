@@ -12,6 +12,20 @@
 - 经典蓝牙直连传输，支持分片、校验、断点核查和书签同步。
 - 手表离线阅读、书库与章节管理，黑底白字。
 
+## 界面预览
+
+<p align="center"><img src="docs/screenshots/main-menu.png" alt="量子阅读器主菜单" width="280" /></p>
+
+以下为社区展示图的独立原图（界面及数据仅作示意）。
+
+| 等待连接 | 已连接 | 正在同步 |
+| :---: | :---: | :---: |
+| ![等待连接](docs/screenshots/01-waiting.png) | ![已连接](docs/screenshots/02-connected.png) | ![正在同步](docs/screenshots/03-syncing.png) |
+| 同步完成 | 书架 | 书籍详情 |
+| ![同步完成](docs/screenshots/04-complete.png) | ![书架](docs/screenshots/05-bookshelf.png) | ![书籍详情](docs/screenshots/06-book-detail.png) |
+| 阅读 | 自动翻页 | GitHub |
+| ![阅读](docs/screenshots/07-reader.png) | ![自动翻页](docs/screenshots/08-auto-page.png) | ![GitHub](docs/screenshots/09-github.png) |
+
 ## 下载与使用
 
 Android 客户端发布后可在 [Releases](https://github.com/yingnya/QuantumReader/releases) 中下载 APK。手表端需要通过其他发布渠道获取和安装；本仓库不提供手表安装包。连接自己的手表，按客户端提示配置、认证后选择章节同步。
