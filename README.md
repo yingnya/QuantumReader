@@ -28,7 +28,7 @@
 
 ## 下载与使用
 
-Android 客户端发布后可在 [Releases](https://github.com/yingnya/QuantumReader/releases) 中下载 APK。手表端需要通过其他发布渠道获取和安装；本仓库不提供手表安装包。连接自己的手表，按客户端提示配置、认证后选择章节同步。
+通过 [Releases](https://github.com/yingnya/QuantumReader/releases) 获取 Android APK 与手表端未签名 HAP。手表 HAP 需要针对自己的设备完成合法签名后才能安装；也可从社区获取已发布的手表版本。打开手机端「同步 → 使用必读与教程」，按提示配置、认证后选择章节同步。
 
 请勿接受恢复出厂设置提示。若连接失败，先断开后重试。手表端不需要联网即可阅读已同步内容。
 
@@ -37,9 +37,9 @@ Android 客户端发布后可在 [Releases](https://github.com/yingnya/QuantumRe
 本仓库按 AGPL-3.0 公开量子阅读器两端对应源码。
 
 - [手表端源码（1.0.46 Beta）](watch/)：正式包名 `com.quantstrato.reader`。
-- [Android 端源码（0.4.9 Beta，versionCode 18）](android/)：包名 `com.quantstrato.linkdirect`。
+- [Android 端源码（0.4.9，versionCode 19）](android/)：包名 `com.quantstrato.linkdirect`。
 
-手表安装包不在本仓库发布。构建说明见各端目录，签名证书、私钥及私人书籍不随源码提供。
+手表端仅提供未签名 HAP，不提供证书或设备专用签名包。构建说明见各端目录，签名证书、私钥及私人书籍不随源码提供。
 
 许可证：[GNU AGPL-3.0](LICENSE)。第三方素材保留各自许可证。
 

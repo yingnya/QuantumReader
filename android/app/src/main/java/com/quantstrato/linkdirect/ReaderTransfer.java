@@ -180,7 +180,7 @@ public final class ReaderTransfer {
         || c.text.isEmpty()
         || c.text.length() > 12000
         || !validUtf16(c.title)
-        || !validUtf16(c.ct)) throw new IllegalArgumentException("章节不符合 Beta 12000 字元限制");
+        || !validUtf16(c.ct)) throw new IllegalArgumentException("章节不符合 12000 字元限制");
   }
 
   void start(List<Chapter> chapters) throws Exception {

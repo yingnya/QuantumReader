@@ -3,6 +3,6 @@ android {
  namespace 'com.quantstrato.linkdirect'
  compileSdk 34
  compileSdkExtension 12
- defaultConfig { applicationId 'com.quantstrato.linkdirect'; minSdk 23; targetSdk 34; versionCode 18; versionName '0.4.9-reader-beta' }
+ defaultConfig { applicationId 'com.quantstrato.linkdirect'; minSdk 23; targetSdk 34; versionCode 19; versionName '0.4.9' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
 }
