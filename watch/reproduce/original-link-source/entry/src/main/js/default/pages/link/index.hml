@@ -1,0 +1,11 @@
+<div class="screen" onswipe="swipe"><div class="stack">
+  <text class="title">量子同步</text>
+  <div class="devices" if="{{idle}}"><image class="device" src="common/ui/phone.png"></image><image class="badge" if="{{online}}" src="common/ui/ok.png"></image><image class="badge" if="{{offline}}" src="common/ui/dots.png"></image><image class="device" src="common/ui/watch.png"></image></div>
+  <image class="result" if="{{successIcon}}" src="common/ui/ok.png"></image><image class="result" if="{{errorIcon}}" src="common/ui/error.png"></image>
+  <text class="status" onclick="ping">{{state}}</text>
+  <text class="book" onclick="titleNext">{{titleLine}}</text>
+  <progress class="bar" type="horizontal" if="{{showBar}}" percent="{{percent}}"></progress>
+  <text class="detail">{{detail}}</text>
+  <text class="detail" onclick="benchCancel">{{benchText}}</text>
+  <text class="exit" onclick="exitApp">返回</text>
+</div></div>

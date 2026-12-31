@@ -1,0 +1,13 @@
+apply plugin: 'com.huawei.ohos.hap'
+
+ohos {
+    compileSdkVersion 6
+    defaultConfig {
+        compatibleSdkVersion 6
+    }
+    buildTypes {
+        debug {
+            // Signing is handled by Dot's existing BIN and HAP pipeline.
+        }
+    }
+}

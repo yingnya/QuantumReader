@@ -1,0 +1,45 @@
+{
+  "app": {
+    "bundleName": "com.quantstrato.textprobe",
+    "vendor": "QuantStrato",
+    "version": {
+      "name": "1.0.46",
+      "code": 1000046
+    },
+    "apiVersion": {
+      "compatible": 6,
+      "target": 6
+    }
+  },
+  "deviceConfig": {
+    "default": {}
+  },
+  "module": {
+    "deviceType": [
+      "liteWearable"
+    ],
+    "distro": {
+      "deliveryWithInstall": true,
+      "moduleName": "entry",
+      "moduleType": "entry"
+    },
+    "abilities": [
+      {
+        "name": "default",
+        "type": "page",
+        "label": "$string:entry_MainAbility",
+        "icon": "$media:icon"
+      }
+    ],
+    "js": [
+      {
+        "name": "default",
+        "pages": [
+          "pages/index/index",
+          "pages/link/index",
+          "pages/settings/index"
+        ]
+      }
+    ]
+  }
+}

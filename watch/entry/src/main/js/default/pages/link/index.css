@@ -1,0 +1,12 @@
+.screen {width:100%;height:100%;background-color:#000000;align-items:center;justify-content:center;}
+.stack {width:100%;height:100%;flex-direction:column;align-items:center;justify-content:center;}
+.title {width:216px;height:44px;color:#ffffff;text-align:center;}
+.devices {width:270px;height:84px;flex-direction:row;align-items:center;justify-content:center;}
+.device {width:78px;height:78px;}
+.badge {width:52px;height:52px;margin-left:16px;margin-right:16px;}
+.result {width:66px;height:66px;margin-bottom:6px;}
+.status {width:264px;height:44px;color:#63afff;text-align:center;}
+.detail {width:312px;height:38px;color:#b6c8e6;text-align:center;}
+.book {width:304px;height:48px;color:#ffffff;text-align:center;}
+.bar {width:264px;height:12px;stroke-width:10px;color:#288cff;background-color:#222c39;margin-top:8px;margin-bottom:8px;}
+.exit {width:152px;height:44px;margin-top:8px;color:#ffffff;background-color:#1959ad;border-radius:22px;text-align:center;}

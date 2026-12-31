@@ -1,0 +1,21 @@
+.screen {width:100%;height:100%;background-color:#000000;align-items:center;justify-content:center;}
+.stack {width:100%;height:100%;flex-direction:column;align-items:center;justify-content:center;}
+.heading {width:230px;height:48px;color:#ffffff;text-align:center;}
+.connect {width:260px;height:56px;margin-top:8px;background-color:#115cc9;border-radius:28px;color:#ffffff;text-align:center;}
+.storage {width:304px;height:84px;flex-direction:column;align-items:center;justify-content:center;}
+.free {width:304px;height:40px;color:#e4efff;text-align:center;}
+.used {width:304px;height:40px;color:#96abc8;text-align:center;}
+.bar {width:224px;height:12px;stroke-width:10px;color:#288cff;background-color:#222c39;}
+.about {width:260px;height:46px;margin-top:6px;background-color:#1c2533;border-radius:27px;color:#ffffff;text-align:center;}
+.back {width:154px;height:44px;margin-top:8px;color:#62aeff;text-align:center;}
+.github {width:212px;height:62px;margin-top:18px;margin-bottom:20px;flex-direction:row;align-items:center;justify-content:center;background-color:#ffffff;border-radius:31px;}
+.mark {width:36px;height:36px;}
+.buttonText {width:118px;height:42px;margin-left:8px;color:#101318;text-align:center;}
+.author {width:266px;height:44px;color:#ffffff;text-align:center;}
+.brand {width:288px;height:40px;margin-top:4px;}
+.version {width:206px;height:34px;margin-top:24px;}
+.code {width:225px;height:225px;margin-top:6px;}
+
+.interval {height:100px;width:310px;flex-direction:row;align-items:center;justify-content:center;}
+.adjust {width:70px;height:62px;color:#ffffff;text-align:center;background-color:#193853;border-radius:30px;}
+.seconds {width:136px;height:46px;color:#dfedff;text-align:center;}

@@ -1,0 +1,39 @@
+<div class="screen" onswipe="swipe">
+  <div class="stack" if="{{settings}}">
+    <text class="heading">设置</text>
+    <text class="connect" onclick="connect">同步</text>
+    <div class="storage" onclick="refresh">
+      <progress if="{{busy}}" type="horizontal" class="bar" percent="{{percent}}"></progress>
+      <text class="free" if="{{ready}}">{{free}}</text>
+      <text class="used" if="{{ready}}">{{used}}</text>
+    </div>
+    <text class="about" onclick="turnOptions">自动翻页</text>
+    <text class="about" onclick="openAbout">关于</text>
+    <text class="back" onclick="back">返回</text>
+  </div>
+  <div class="stack" if="{{turns}}">
+    <text class="heading">自动翻页</text>
+    <text class="connect" onclick="toggle">{{turnState}}</text>
+    <div class="interval">
+      <text class="adjust" onclick="shorter">−</text>
+      <text class="seconds">{{intervalText}}</text>
+      <text class="adjust" onclick="longer">+</text>
+    </div>
+    <text class="back" onclick="back">返回</text>
+  </div>
+  <div class="stack" if="{{about}}">
+    <text class="heading" onclick="back">量子阅读器</text>
+    <div class="github" onclick="github">
+      <image class="mark" src="common/ui/github.png"></image>
+      <text class="buttonText">GitHub</text>
+    </div>
+    <text class="author">作者：QuantStrato</text>
+    <image class="brand" src="common/ui/brand.png"></image>
+    <image class="version" src="common/ui/version.png" onclick="back"></image>
+  </div>
+  <div class="stack" if="{{qr}}">
+    <text class="heading">GitHub</text>
+    <image class="code" src="common/ui/github-qr.png" onclick="back"></image>
+    <text class="back" onclick="back">返回</text>
+  </div>
+</div>

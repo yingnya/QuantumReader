@@ -20,7 +20,14 @@ Android 客户端发布后可在 [Releases](https://github.com/yingnya/QuantumRe
 
 ## 关于本仓库
 
-本仓库用于介绍量子阅读器及暂存 Android 客户端发布信息。当前仓库仅包含介绍文档。
+本仓库按 AGPL-3.0 公开量子阅读器两端对应源码。
+
+- [手表端源码（1.0.46 Beta）](watch/)：正式包名 `com.quantstrato.reader`。
+- [Android 端源码（0.4.9 Beta，versionCode 18）](android/)：包名 `com.quantstrato.linkdirect`。
+
+手表安装包不在本仓库发布。构建说明见各端目录，签名证书、私钥及私人书籍不随源码提供。
+
+许可证：[GNU AGPL-3.0](LICENSE)。第三方素材保留各自许可证。
 
 开发者：QuantStrato
 

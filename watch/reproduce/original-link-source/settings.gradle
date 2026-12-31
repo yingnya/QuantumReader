@@ -1,0 +1,2 @@
+rootProject.name = 'WristReader'
+include ':entry'

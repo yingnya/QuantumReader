@@ -1,0 +1,60 @@
+.screen {
+  width:100%;
+  height:100%;
+  background-color:#000000;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+}
+.grid {width:322px;height:314px;flex-direction:column;align-items:center;justify-content:center;}
+.pair {width:322px;height:156px;flex-direction:row;align-items:center;justify-content:center;}
+.tile {width:160px;height:156px;flex-direction:column;align-items:center;justify-content:center;}
+.icon {width:72px;height:72px;}
+.label {width:120px;height:42px;margin-top:6px;color:#f7f9ff;text-align:center;}
+.vertical {width:2px;height:156px;background-color:#42454b;}
+.horizontal {width:322px;height:2px;background-color:#42454b;}
+.stack {width:100%;height:100%;flex-direction:column;align-items:center;justify-content:center;}
+.title {width:266px;height:46px;color:#ffffff;text-align:center;}
+.hint {width:240px;height:42px;color:#a4b4cb;text-align:center;}
+.bar {width:244px;height:12px;stroke-width:10px;color:#288cff;background-color:#222c39;margin-top:18px;margin-bottom:18px;}
+.entries {width:300px;height:216px;flex-direction:column;align-items:center;justify-content:center;}
+.choice {width:296px;height:46px;margin-top:3px;margin-bottom:3px;color:#f3f7ff;text-align:center;background-color:#171e29;border-radius:23px;}
+.nav {width:246px;height:44px;flex-direction:row;align-items:center;justify-content:center;}
+.edge {width:64px;height:44px;color:#56a6ff;text-align:center;}
+.count {width:118px;height:40px;color:#bac8dd;text-align:center;}
+.back {width:164px;height:42px;color:#62aeff;text-align:center;}
+.caption {width:280px;height:38px;color:#d3e2f9;text-align:center;}
+.spread {width:100%;height:240px;flex-direction:row;align-items:center;justify-content:center;}
+.paper {width:80%;height:240px;flex-direction:column;align-items:center;justify-content:center;}
+.line {width:100%;height:40px;color:#ffffff;text-align:left;}
+.turn {width:10%;height:240px;color:#7b8490;text-align:center;}
+
+.covers {width:320px;height:202px;flex-direction:row;align-items:center;justify-content:center;}
+.volume {width:156px;height:196px;flex-direction:column;justify-content:center;align-items:center;}
+.art {width:108px;height:144px;}
+.bookName {width:150px;height:42px;color:#ffffff;text-align:center;}
+.mini {width:60px;height:80px;}
+.info {width:328px;height:40px;color:#dfedff;text-align:center;}
+.foot {width:280px;height:40px;flex-direction:row;justify-content:center;align-items:center;}
+.pageCount {width:100px;height:40px;color:#b9c6d9;text-align:center;}
+.clock {width:80px;height:40px;color:#659cd6;text-align:center;}
+
+.footSide {width:90px;height:40px;color:#aab4bf;text-align:center;}
+.batteryGroup {flex-direction:row;align-items:center;justify-content:center;}
+.batteryIcon {width:20px;height:20px;}
+.batteryValue {width:66px;height:40px;color:#aab4bf;text-align:center;}
+.countdown {width:80px;height:24px;color:#659cd6;text-align:center;}
+
+.catalogActions {width:264px;height:42px;flex-direction:row;align-items:center;justify-content:center;}
+.catalogBack {width:110px;height:42px;color:#62aeff;text-align:center;}
+.searchButton {width:132px;height:42px;color:#62aeff;text-align:center;}
+.searchNote {width:220px;height:38px;color:#a4b4cb;text-align:center;}
+.searchNumber {width:240px;height:40px;color:#ffffff;text-align:center;}
+.numberRow {width:240px;height:52px;flex-direction:row;justify-content:center;align-items:center;}
+.key {width:74px;height:44px;margin-left:3px;margin-right:3px;color:#ffffff;text-align:center;background-color:#171e29;border-radius:18px;}
+.primaryKey {color:#74b8ff;background-color:#1c3551;}
+.turnHelp {width:244px;height:26px;color:#a4b4cb;text-align:center;}
+
+.syncAction {width:200px;height:56px;background-color:#1264d6;color:#ffffff;text-align:center;border-radius:28px;}
+.danger {width:110px;height:42px;color:#ff8585;text-align:center;}
+.confirmDelete {width:240px;height:50px;margin-top:8px;background-color:#9d2535;color:#ffffff;text-align:center;border-radius:25px;}

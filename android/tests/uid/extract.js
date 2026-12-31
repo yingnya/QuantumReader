@@ -1,0 +1,1 @@
+(function(){var t=document.body?document.body.innerText:'';var r=/(?:^|[\s：:])(?:开发者\s*ID|Developer\s+ID|华为账号\s*(?:UID|ID)|华为帐号\s*(?:UID|ID)|HUAWEI\s+(?:Account|ID)\s*(?:UID|ID)|账号\s*UID|帐号\s*UID)\s*[：:=]?\s*([0-9]{17})(?![0-9A-Za-z])/gim;var m,d={};while((m=r.exec(t))!==null){d[m[1]]=true;}return JSON.stringify(Object.keys(d));})()

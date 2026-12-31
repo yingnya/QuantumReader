@@ -1,0 +1,137 @@
+<div class="screen" onswipe="swipe">
+  <div class="grid" if="{{home}}">
+    <div class="pair">
+      <div class="tile" onclick="resume">
+        <image class="icon" src="common/ui/book-open.png"></image>
+        <text class="label">续读</text>
+      </div>
+      <div class="vertical"></div>
+      <div class="tile" onclick="library">
+        <image class="icon" src="common/ui/library.png"></image>
+        <text class="label">书架</text>
+      </div>
+    </div>
+    <div class="horizontal"></div>
+    <div class="pair">
+      <div class="tile" onclick="marks">
+        <image class="icon" src="common/ui/bookmark.png"></image>
+        <text class="label">书签</text>
+      </div>
+      <div class="vertical"></div>
+      <div class="tile" onclick="settings">
+        <image class="icon" src="common/ui/settings.png"></image>
+        <text class="label">设置</text>
+      </div>
+    </div>
+  </div>
+  <div class="stack" if="{{loading}}">
+    <text class="title">{{task}}</text>
+    <progress class="bar" type="horizontal" percent="{{percent}}"></progress>
+    <text class="hint" onclick="back">取消</text>
+  </div>
+  <div class="stack" if="{{message}}">
+    <text class="title">{{task}}</text>
+    <text class="choice" onclick="library">打开书架</text>
+    <text class="hint" onclick="back">返回</text>
+  </div>
+  <div class="stack" if="{{listing}}">
+    <text class="title" onclick="back">{{title}}</text>
+    <div class="covers" if="{{shelf}}">
+      <div class="volume" onclick="one" onlongpress="firstDetails">
+        <canvas class="art" if="{{cover0Pixels}}" ref="cover0"></canvas><image class="art" if="{{cover0Custom}}" src="{{cover0}}" onerror="coverFailed0"></image><image class="art" if="{{cover0Default}}" src="common/ui/cover.png"></image>
+        <text class="bookName">{{item0}}</text>
+      </div>
+      <div class="volume" if="{{has1}}" onclick="two" onlongpress="secondDetails">
+        <canvas class="art" if="{{cover1Pixels}}" ref="cover1"></canvas><image class="art" if="{{cover1Custom}}" src="{{cover1}}" onerror="coverFailed1"></image><image class="art" if="{{cover1Default}}" src="common/ui/cover.png"></image>
+        <text class="bookName">{{item1}}</text>
+      </div>
+    </div>
+    <div class="entries" if="{{entries}}">
+      <text class="hint" if="{{empty}}">{{emptyText}}</text>
+      <text class="syncAction" if="{{empty}}" onclick="link">同步</text>
+      <text class="choice" if="{{has0}}" onclick="one">{{item0}}</text>
+      <text class="choice" if="{{has1}}" onclick="two">{{item1}}</text>
+      <text class="choice" if="{{has2}}" onclick="three">{{item2}}</text>
+      <text class="choice" if="{{has3}}" onclick="four">{{item3}}</text>
+    </div>
+    <div class="nav">
+      <text class="edge" onclick="prev">‹</text>
+      <text class="count">{{hint}}</text>
+      <text class="edge" onclick="next">›</text>
+    </div>
+    <div class="catalogActions">
+      <text class="catalogBack" onclick="back">返回</text>
+      <text class="searchButton" if="{{chapterList}}" onclick="chapterSearch">搜索章节</text>
+    </div>
+  </div>
+  <div class="stack" if="{{searching}}">
+    <text class="searchNote">{{searchNote}}</text>
+    <text class="searchNumber">{{chapterNumber}}</text>
+    <div class="numberRow"><text class="key" onclick="key1">1</text><text class="key" onclick="key2">2</text><text class="key" onclick="key3">3</text></div>
+    <div class="numberRow"><text class="key" onclick="key4">4</text><text class="key" onclick="key5">5</text><text class="key" onclick="key6">6</text></div>
+    <div class="numberRow"><text class="key" onclick="key7">7</text><text class="key" onclick="key8">8</text><text class="key" onclick="key9">9</text></div>
+    <div class="numberRow">
+      <text class="key" onclick="searchDelete">退格</text>
+      <text class="key" onclick="key0">0</text>
+      <text class="key primaryKey" onclick="searchChapter">查找</text>
+    </div>
+    <text class="back" onclick="back">返回目录</text>
+  </div>
+  <div class="stack" if="{{details}}">
+    <canvas class="mini" if="{{detailCoverPixels}}" ref="detailCover"></canvas><image class="mini" if="{{detailCoverCustom}}" src="{{detailCover}}" onerror="detailCoverFailed"></image><image class="mini" if="{{detailCoverDefault}}" src="common/ui/cover.png"></image>
+    <text class="info" onclick="advanceName">{{detailTitle}}</text>
+    <text class="info" onclick="advanceRange">{{range}}</text>
+    <text class="info">{{countText}}</text>
+    <text class="info">{{point}}</text>
+    <text class="info">{{readText}}</text>
+    <div class="catalogActions">
+      <text class="catalogBack" onclick="back">返回</text>
+      <text class="danger" onclick="askDelete">删除</text>
+    </div>
+  </div>
+  <div class="stack" if="{{confirming}}">
+    <text class="title">删除这本书？</text>
+    <text class="info">{{detailTitle}}</text>
+    <text class="hint">仅删除手表副本</text>
+    <text class="choice" onclick="back">取消</text>
+    <text class="confirmDelete" onclick="deleteBook">确认删除</text>
+  </div>
+  <div class="stack" if="{{deleting}}">
+    <text class="title">正在移除书籍</text>
+    <text class="hint">{{deleteProgress}}</text>
+  </div>
+  <div class="stack" if="{{reading}}">
+    <text class="caption" onclick="nextTitle">{{title}}</text>
+    <div class="spread">
+      <text class="turn" onclick="prev">‹</text>
+      <div class="paper" onlongpress="openMenu">
+        <text class="line" onlongpress="openMenu">{{r0}}</text>
+        <text class="line" onlongpress="openMenu">{{r1}}</text>
+        <text class="line" onlongpress="openMenu">{{r2}}</text>
+        <text class="line" onlongpress="openMenu">{{r3}}</text>
+        <text class="line" onlongpress="openMenu">{{r4}}</text>
+        <text class="line" onlongpress="openMenu">{{r5}}</text>
+      </div>
+      <text class="turn" onclick="next">›</text>
+    </div>
+    <div class="foot" onclick="back">
+      <text class="footSide">{{timeText}}</text>
+      <text class="pageCount">{{hint}}</text>
+      <div class="footSide batteryGroup">
+        <image class="batteryIcon" src="common/ui/battery.png"></image>
+        <text class="batteryValue">{{batteryText}}</text>
+      </div>
+    </div>
+    <text class="countdown">{{countdown}}</text>
+  </div>
+  <div class="stack" if="{{menu}}">
+    <text class="back" onclick="menuRead">继续阅读</text>
+    <text class="choice" onclick="toggleTurn">{{turnLabel}}</text>
+    <text class="turnHelp" if="{{turnHelp}}">{{turnHelp}}</text>
+    <text class="choice" onclick="addMark">添加书签</text>
+    <text class="choice" onclick="menuContents">章节目录</text>
+    <text class="choice" onclick="marks">我的书签</text>
+    <text class="choice" onclick="library">书架</text>
+    <text class="back" onclick="main">主菜单</text>
+  </div>
+</div>

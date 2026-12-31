@@ -1,0 +1,35 @@
+<div class="screen" onswipe="swipe">
+  <div class="stack" if="{{loading}}">
+    <text class="title">{{task}}</text>
+    <progress class="bar" type="horizontal" percent="{{percent}}"></progress>
+    <text class="hint" onclick="back">取消</text>
+  </div>
+  <div class="stack" if="{{message}}">
+    <text class="title">{{task}}</text>
+    <text class="choice" onclick="library">打开书架</text>
+    <text class="hint" onclick="back">返回</text>
+  </div>
+  <div class="stack" if="{{details}}">
+    <canvas class="mini" if="{{detailCoverPixels}}" ref="detailCover"></canvas><image class="mini" if="{{detailCoverCustom}}" src="{{detailCover}}" onerror="detailCoverFailed"></image><image class="mini" if="{{detailCoverDefault}}" src="common/ui/cover.png"></image>
+    <text class="info" onclick="advanceName">{{detailTitle}}</text>
+    <text class="info" onclick="advanceRange">{{range}}</text>
+    <text class="info">{{countText}}</text>
+    <text class="info">{{point}}</text>
+    <text class="info">{{readText}}</text>
+    <div class="catalogActions">
+      <text class="catalogBack" onclick="back">返回</text>
+      <text class="danger" onclick="askDelete">删除</text>
+    </div>
+  </div>
+  <div class="stack" if="{{confirming}}">
+    <text class="title">删除这本书？</text>
+    <text class="info">{{detailTitle}}</text>
+    <text class="hint">仅删除手表副本</text>
+    <text class="choice" onclick="back">取消</text>
+    <text class="confirmDelete" onclick="deleteBook">确认删除</text>
+  </div>
+  <div class="stack" if="{{deleting}}">
+    <text class="title">正在移除书籍</text>
+    <text class="hint">{{deleteProgress}}</text>
+  </div>
+</div>
