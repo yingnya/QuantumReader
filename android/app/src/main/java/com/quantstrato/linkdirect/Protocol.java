@@ -11,9 +11,8 @@ import org.json.JSONObject;
 
 public final class Protocol {
  public static final int OK=0x186A0;
- public static final String PHONE="com.quantstrato.linkdemo", WATCH="com.quantstrato.textprobe";
+ public static final String PHONE="com.quantstrato.linkdemo";
  public static final String PHONE_FP="CA612C488CBB19EE1601EAFFFE084ED6AC674AF264A861D9101CF1A3A191693E";
- public static final String WATCH_FP="com.quantstrato.textprobe_BKTK8qnc0wBq/6UBMgkO5JZ+cPPg+br9kYc+7iQRYBCdsxLst1mxLkc+r0RMKKPSJEIdZx9pg4y0pJAS2a5Ra4c=";
  static final String GROUP="7B0BC0CBCE474F6C238D9661C63400B797B166EA7849B3A370FC73A9A236E989";
  static final byte[] EMPTY=new byte[0];
  static final SecureRandom RNG=new SecureRandom();
@@ -79,9 +78,9 @@ public final class Protocol {
   if(key==null)throw new IOException("encrypted packet before auth");
   return TLV.parse(crypt(false,gcm,t.val(0x7e),key,t.val(0x7d),EMPTY));
  }
- static TLV p2p(int kind,int seq,String src,String dst,byte[] data,int code) {
+ static TLV p2p(int kind,int seq,String src,String dst,String watchFingerprint,byte[] data,int code) {
   TLV t=new TLV().put(1,b(kind)).put(2,be(seq,2)).put(3,text(src)).put(4,text(dst));
-  if(kind==2)t.put(5,text(PHONE_FP)).put(6,text(WATCH_FP));
+  if(kind==2)t.put(5,text(PHONE_FP)).put(6,text(watchFingerprint));
   if(data!=null&&data.length>0)t.put(7,data);if(kind==3)t.put(8,be(code,4));return t;
  }
  static byte[] pin(TLV t,int version,int method)throws Exception{

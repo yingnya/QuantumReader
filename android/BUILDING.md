@@ -1,9 +1,9 @@
-# Android 0.4.9 — corresponding source
+# Android 0.4.10 — corresponding source
 
-This is the source of the distributed Android APK for package `com.quantstrato.linkdirect`, version name `0.4.9`, version code 19. The only application source changes from code 18 are version and naming text; transfer logic, limits, resources and tests are unchanged. The compatible watch release is 1.0.46 Beta.
+This is the source of the distributed Android APK for package `com.quantstrato.linkdirect`, version name `0.4.10`, version code 20. The update replaces the fixed watch address/fingerprint with user-configured identity and removes developer-ID gating. Transfer scheduling, encoding and persistence algorithms are unchanged. The compatible watch release is 1.0.46 Beta.
 
 ## Build
-Use JDK 17, Gradle 8.10.2, Android Gradle Plugin 8.6.1 (declared in build.gradle), Android SDK platform 34 with extension level 12. Install Android SDK components with the official Android SDK Manager. Set ANDROID_HOME or ANDROID_SDK_ROOT to your own SDK path. From this directory run:
+Use JDK 17, Gradle 8.10.2, Android Gradle Plugin 8.6.1 (declared in build.gradle), Android SDK platform 34 (base platform; no extension-specific interfaces are used). Install Android SDK components with the official Android SDK Manager. Set ANDROID_HOME or ANDROID_SDK_ROOT to your own SDK path. From this directory run:
 
 ```sh
 gradle --version

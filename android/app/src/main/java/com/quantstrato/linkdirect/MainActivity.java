@@ -14,7 +14,6 @@ import android.provider.OpenableColumns;
 import android.text.TextUtils;
 import android.view.*;
 import android.widget.*;
-import com.quantstrato.link.uid.HuaweiIdActivity;
 import java.io.*;
 import java.util.*;
 import org.json.*;
@@ -72,6 +71,9 @@ public final class MainActivity extends Activity {
   private JSONArray jobs = new JSONArray();
   private boolean startup = true, runOnConnect, modern;
   private BluetoothDevice activeDevice;
+  private HapIdentity watchIdentity;
+  private boolean importingIdentity;
+  private TextView watchIdentityLabel;
   private double lastDown;
   private int session;
 
@@ -90,7 +92,9 @@ public final class MainActivity extends Activity {
       jobs = new JSONArray(getPreferences(0).getString("syncJobs", "[]"));
     } catch (JSONException ignored) {
     }
-    client = new DirectClient(this, new LinkEvents(session));
+    try { watchIdentity = HapIdentity.manual(getPreferences(0).getString("watchFingerprintV2", "")); }
+    catch (Exception ignored) { watchIdentity = null; }
+    client = new DirectClient(this, new LinkEvents(session), watchIdentity);
     logText.append(getPreferences(0).getString("diagnosticLog", ""));
     buildShell();
     renderMarks();
@@ -287,7 +291,7 @@ public final class MainActivity extends Activity {
     modern = false;
     session++;
     client.close();
-    client = new DirectClient(this, new LinkEvents(session));
+    client = new DirectClient(this, new LinkEvents(session), watchIdentity);
     autoConnect = connected = transferring = false;
     transferBar.setVisibility(View.GONE);
     status.setText(reason);
@@ -453,9 +457,12 @@ public final class MainActivity extends Activity {
   private void buildConnection() {
     connection.addView(actionText("使用必读与教程   ›", v -> showGuide()));
     setup = card(connection);
-    setup.addView(bold("配置华为开发者 ID", 21, INK));
-    setup.addView(txt("首次同步需要保存 17 位开发者 ID。可登录华为开发者中心获取或手动输入。", 15, BLUE));
-    button(setup, "配置开发者 ID", v -> configureId());
+    setup.addView(bold("手表应用身份", 21, INK));
+    setup.addView(txt("请导入自己安装到手表上的已签名 HAP，或手动填写该应用的公开指纹。无需登录开发者账号。", 15, BLUE));
+    watchIdentityLabel = txt("", 14, BLUE);
+    setup.addView(watchIdentityLabel);
+    button(setup, "导入已签名 HAP", v -> importHap());
+    button(setup, "手动输入公开指纹", v -> manualIdentity());
     center = panel();
     connection.addView(center);
     LinearLayout box = card(center);
@@ -520,7 +527,7 @@ public final class MainActivity extends Activity {
         root,
         "BLE 直连（仅诊断，可选通道）",
         v -> {
-          if (connected || autoConnect) return;
+          if (!configured() || connected || autoConnect) return;
           if (!permitted()) {
             request();
             return;
@@ -1009,7 +1016,7 @@ public final class MainActivity extends Activity {
   }
 
   private boolean configured() {
-    return getPreferences(0).getString("developerId", "").matches("[0-9]{17}");
+    return watchIdentity != null;
   }
 
   private void showGuide() {
@@ -1019,9 +1026,8 @@ public final class MainActivity extends Activity {
     scrollView.addView(guide);
     guide.addView(bold("使用前请先看",18,INK));
     guide.addView(txt("只连接自己已配对的手表。出现普通配对确认时，请核对设备。若提示恢复出厂或解绑，请拒绝并断开。",15,BLUE));
-    guide.addView(bold("配置开发者 ID",18,INK));
-    guide.addView(txt("打开「同步」→「配置开发者 ID」，登录绑定运动健康的华为账号。在个人信息页找到 17 位开发者 ID，等页面加载完成，点「完成登录，读取ID」，核对后点「使用此 ID」。",15,BLUE));
-    guide.addView(txt("登录后若跳到其他页面，点「打开个人信息页」。也可以复制该页的开发者 ID，点「手动输入」后粘贴并确认。修改入口在「同步设置」。请勿填入手机号、密码或 App ID。",15,BLUE));
+    guide.addView(bold("配置手表应用身份",18,INK));
+    guide.addView(txt("打开「同步」，导入实际安装的已签名 HAP，或输入开发者提供的手表包名_签名公钥。无需登录华为开发者账号。",15,BLUE));
     guide.addView(bold("传第一本书",18,INK));
     guide.addView(txt("手表打开「设置 → 同步」。手机在同步页选择已配对的手表，点「自动连接」，允许蓝牙权限。绿点亮起后等待测速结束。",15,BLUE));
     guide.addView(txt("在书库导入 TXT 或 EPUB，点书卡后选择起止章，每批最多 20 章。点「加入同步任务」，回到同步页点「立即同步」。自动同步可按手表阅读进度补充后续章节。",15,BLUE));
@@ -1032,20 +1038,63 @@ public final class MainActivity extends Activity {
     guide.addView(bold("在手表上阅读",18,INK));
     guide.addView(txt("点封面进入目录，左右点按正文边缘翻页。长按正文打开阅读菜单，自动翻页须先在设置启用。长按封面进入详情，确认删除只移除手表副本。教程可在同步页再次打开。",15,BLUE));
     new AlertDialog.Builder(this).setTitle("量子阅读器 · 使用必读").setView(scrollView)
-      .setNeutralButton("配置开发者 ID",(dialog,which)->{showTab("同步");configureId();})
+      .setNeutralButton("配置手表身份",(dialog,which)->showTab("同步"))
       .setPositiveButton("开始使用",null)
       .setOnDismissListener(d->getPreferences(0).edit().putBoolean("guideSeen",true).apply()).show();
   }
 
-  private void configureId() {
-    startActivityForResult(new Intent(this, HuaweiIdActivity.class), 101);
+  private boolean canChangeIdentity() {
+    if (autoConnect || connected || transferring || client.isChannel() || importingIdentity) {
+      toast("请先断开手表并完成当前操作"); return false;
+    }
+    return true;
   }
-
+  private void importHap() {
+    if(!canChangeIdentity()) return;
+    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+    i.setType("*/*"); i.addCategory(Intent.CATEGORY_OPENABLE);
+    try { startActivityForResult(i, 202); } catch(Exception e) { toast("无法打开文件选择器"); }
+  }
+  private void manualIdentity() {
+    if(!canChangeIdentity()) return;
+    EditText edit=new EditText(this);
+    edit.setHint("手表包名_签名公钥");
+    if(watchIdentity!=null) edit.setText(watchIdentity.fingerprint);
+    AlertDialog d=new AlertDialog.Builder(this).setTitle("手动配置公开指纹").setMessage("仅输入自己安装的手表应用公开指纹，不是证书 SHA-256。").setView(edit).setNegativeButton("取消",null).setPositiveButton("保存",null).show();
+    d.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
+      try { HapIdentity chosen=HapIdentity.manual(edit.getText().toString()); d.dismiss(); confirmIdentity(chosen); }
+      catch(Exception e){ edit.setError(e.getMessage()); }
+    });
+  }
+  private void confirmIdentity(HapIdentity chosen) {
+    if(!canChangeIdentity()) return;
+    new AlertDialog.Builder(this).setTitle("确认手表应用身份").setMessage(chosen.app+"\n"+chosen.fingerprint+"\n请确认是你实际安装的手表应用。").setNegativeButton("取消",null).setPositiveButton("确认",(d,w)->{
+      if(!canChangeIdentity())return;
+      if(watchIdentity!=null && watchIdentity.fingerprint.equals(chosen.fingerprint)){toast("该身份已配置");return;}
+      watchIdentity=chosen;
+      getPreferences(0).edit().putString("watchFingerprintV2",chosen.fingerprint).apply();
+      endLink("手表身份已更新，请重新连接"); updateGate();
+    }).show();
+  }
+  private void readHap(Uri uri) {
+    if(!canChangeIdentity())return;
+    importingIdentity=true; toast("正在本地读取并核验 HAP 签名…");
+    disk.execute(()->{
+      try(InputStream in=getContentResolver().openInputStream(uri)){
+        if(in==null)throw new IOException("无法读取文件");
+        HapIdentity h=HapIdentity.read(in);
+        ui.post(()->{importingIdentity=false;if(!closed)confirmIdentity(h);});
+      } catch(Exception e){
+        ui.post(()->{importingIdentity=false;if(!closed)new AlertDialog.Builder(this).setTitle("无法识别手表身份").setMessage(e.getMessage()==null?"HAP签名格式不受支持，请使用手动公开指纹。":e.getMessage()).setPositiveButton("确定",null).show();});
+      }
+    });
+  }
   private void updateGate() {
     boolean valid = configured();
-    setup.setVisibility(valid ? View.GONE : View.VISIBLE);
+    setup.setVisibility(View.VISIBLE);
     center.setVisibility(valid ? View.VISIBLE : View.GONE);
-    account.setText(getPreferences(0).getString("maskedId", "配置开发者 ID"));
+    if(watchIdentityLabel!=null)watchIdentityLabel.setText(valid ? "已配置 · "+watchIdentity.app : "尚未配置手表应用");
+    if(account!=null)account.setText(valid ? "手表应用 · "+watchIdentity.app : "未配置手表身份");
   }
 
   private void syncSettings() {
@@ -1058,7 +1107,7 @@ public final class MainActivity extends Activity {
         new AlertDialog.Builder(this)
             .setTitle("同步设置")
             .setView(form)
-            .setNeutralButton("修改开发者 ID", (d, w) -> configureId())
+            .setNeutralButton("修改手表指纹", (d, w) -> manualIdentity())
             .setNegativeButton("取消", null)
             .setPositiveButton("保存", null)
             .show();
@@ -1728,14 +1777,8 @@ public final class MainActivity extends Activity {
       importUri(d.getData());
       return;
     }
-    if (r == 101 && result == RESULT_OK && d != null) {
-      String id = d.getStringExtra(HuaweiIdActivity.EXTRA_HUAWEI_UID);
-      if (id != null && id.matches("[0-9]{17}")) {
-        String masked = "开发者 ID  " + id.substring(0, 3) + "**********" + id.substring(13);
-        account.setText(masked);
-        getPreferences(0).edit().putString("maskedId", masked).putString("developerId", id).apply();
-        updateGate();
-      }
+    if (r == 202 && result == RESULT_OK && d != null && d.getData() != null) {
+      readHap(d.getData());
     }
   }
 

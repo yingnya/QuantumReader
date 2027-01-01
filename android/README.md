@@ -1,3 +1,9 @@
+# 0.4.10 Android 身份配置修复
+
+在「同步」导入你实际安装到手表上的**已签名 HAP**，或手填公开的 `手表包名_签名公钥`，确认后连接。应用不再强制登录或填写华为开发者 ID，也不再内置任何手表目标包名或默认指纹。旧的按蓝牙地址保存的认证凭据不再自动读取；新版按手表签名身份和地址隔离凭据，旧书籍、章节、书签和同步任务保持原样。无需重置手表。
+
+导入支持已验证的 Lite Wearable HAP v2 ZIP 签名块、单个 ECDSA SHA-256/384/512 摘要及 P-256 应用签名证书，含原测试设备的双层签名 BIN 包和普通签名 HAP（其他格式可以手填公开指纹）。核验签名者证书、Profile 声明的包名及证书、实际文件包名、外层归档摘要和 CMS 签名；双层包额外确认内外签名身份一致。这是本地识别功能，不替代华为设备上的受信签名链、设备授权及安装验证。不支持的签名格式会提示手填，不会回退到其他身份。详见 VERSION-0.4.10.md。
+
 当前版本见 [Android 0.4.9 更新说明](VERSION-0.4.9.md)。
 
 当前候选版本见 [Android 0.4.7 变更和测试](VERSION-0.4.7.md)。
@@ -12,7 +18,7 @@ BLE FE86 / FE01 / FE02，以及基于 Gadgetbridge GT3 coordinator 的经典蓝�
 不发送初始化账号设置、ExtendedAccount、解绑、恢复出厂、健康数据或文件传输命令；
 仍只能对本人设备在清楚风险后进行认证，实际固件可能出现重新配对请求，请拒绝恢复出厂。
 本地设备标识及认证令牌使用本应用私有存储，令牌加 Android Keystore 加密。仅清除本地凭据不会动手表。
-可选官方开发者中心 UID 提取只读取明确标签的17位数字，需用户点击完成登录；退出清除 WebView 登录数据。
+历史版本的开发者 ID 提取功能不再是连接前提，0.4.10 已从应用入口移除。
 参考 HuaSideload (AGPL-3.0) https://github.com/burak4arslan/huawei-watch-sideload-ios/tree/5c85523f8079c710295bce79bc31d24c619067e5 ，Gadgetbridge (AGPL-3.0) https://github.com/Freeyourgadget/Gadgetbridge/tree/a0948ee1cbc2a870f91d313f8e37df5f524465f7 。本项目 AGPL-3.0。
 构建：JDK17、Gradle8.10.2、AGP8.6.1、Android SDK34 extension12，生成 :app:assembleDebug。
 测试：CRC、TLV、分片重组、损坏 CRC、CBC/GCM、P2P ACK、HMAC、模拟 HiChain op1/op2、失败验证停止、UID 正则及 DOM 模拟均通过。

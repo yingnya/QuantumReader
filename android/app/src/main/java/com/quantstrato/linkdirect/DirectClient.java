@@ -50,6 +50,7 @@ final class DirectClient {
 
   private final Context ctx;
   private final Ui ui;
+  private final HapIdentity peer;
   private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor();
   private final BlockingQueue<Packet> rx = new LinkedBlockingQueue<>(100),
       events = new LinkedBlockingQueue<>();
@@ -148,7 +149,8 @@ final class DirectClient {
     return UUID.fromString("0000" + shortId + "-0000-1000-8000-00805f9b34fb");
   }
 
-  DirectClient(Context ctx, Ui ui) {
+  DirectClient(Context ctx, Ui ui, HapIdentity peer) {
+    this.peer = peer;
     this.ctx = ctx.getApplicationContext();
     this.ui = ui;
     lastSpeed = this.ctx.getSharedPreferences("readerlink", 0).getFloat("downBps", 0);
@@ -221,6 +223,7 @@ final class DirectClient {
   }
 
   void connect(BluetoothDevice dev) {
+    if (peer == null) { ui.state("请先导入已签名 HAP 或配置手表指纹"); return; }
     if (closed) return;
     if (authInProgress || connecting) {
       ui.log("连接或认证正在进行，请等待");
@@ -249,6 +252,7 @@ final class DirectClient {
   }
 
   void connectBr(BluetoothDevice dev) {
+    if (peer == null) { ui.state("请先导入已签名 HAP 或配置手表指纹"); return; }
     if (closed) return;
     if (authInProgress || connecting) {
       ui.log("连接或认证正在进行，请等待");
@@ -632,6 +636,7 @@ final class DirectClient {
   }
 
   void authenticate() {
+    if (peer == null) { ui.state("请先导入已签名 HAP 或配置手表指纹"); return; }
     if (authInProgress || paired) return;
     authInProgress = true;
     worker.execute(
@@ -745,9 +750,14 @@ final class DirectClient {
     return gen.generateKey();
   }
 
+  private String tokenKey(String address) {
+    // Deliberately do not read legacy device-only tokens; signing identity must be explicit.
+    return peer.tokenKey(address);
+  }
+
   private byte[] loadToken() throws Exception {
     try {
-      String v = ctx.getSharedPreferences("pair", 0).getString("token_" + deviceAddr, null);
+      String v = ctx.getSharedPreferences("pair", 0).getString(tokenKey(deviceAddr), null);
       if (v == null) return null;
       byte[] blob = Base64.decode(v, Base64.NO_WRAP);
       Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
@@ -766,7 +776,7 @@ final class DirectClient {
       byte[] blob = cat(c.getIV(), c.doFinal(token));
       ctx.getSharedPreferences("pair", 0)
           .edit()
-          .putString("token_" + deviceAddr, Base64.encodeToString(blob, Base64.NO_WRAP))
+          .putString(tokenKey(deviceAddr), Base64.encodeToString(blob, Base64.NO_WRAP))
           .apply();
     } catch (Exception e) {
       ui.log("凭据未保存；仅本次有效");
@@ -774,8 +784,8 @@ final class DirectClient {
   }
 
   void clearLocal(String address) {
-    if (address != null && !paired && !authInProgress && !connecting) {
-      ctx.getSharedPreferences("pair", 0).edit().remove("token_" + address).apply();
+    if (peer != null && address != null && !paired && !authInProgress && !connecting) {
+      ctx.getSharedPreferences("pair", 0).edit().remove(tokenKey(address)).apply();
       ui.log("已清除本 APP 本地凭据，不修改手表；请断开再重新连接认证");
     } else ui.log("请先停止连接/认证，再选择已连接过的手表清除本地凭据");
   }
@@ -950,7 +960,7 @@ final class DirectClient {
     byte[] data = text(j.toString());
     if (data.length > 1000) throw new IOException2("JSON 超过 1000B");
     sequence = sequence % 32766 + 1;
-    sendFrames(0x34, 1, p2p(2, sequence, PHONE, WATCH, data, 0), true, true);
+    sendFrames(0x34, 1, p2p(2, sequence, PHONE, peer.app, peer.fingerprint, data, 0), true, true);
     sent++;
     logMessage("发送", j);
   }
@@ -1018,8 +1028,8 @@ final class DirectClient {
     if (p.s != 0x34 || p.c != 1) return;
     int kind = t.num(1, -1), seq = t.num(2, 0);
     String src = str(t.val(3)), dst = str(t.val(4));
-    if (!WATCH.equals(src) || !PHONE.equals(dst)) {
-      ui.log("忽略非本测试应用 P2P");
+    if (peer == null || !peer.app.equals(src) || !PHONE.equals(dst)) {
+      ui.log("忽略非已配置手表应用 P2P");
       return;
     }
     if (kind == 3) {
@@ -1028,7 +1038,7 @@ final class DirectClient {
       return;
     }
     if (kind != 1 && kind != 2) return;
-    sendFrames(0x34, 1, p2p(3, seq, PHONE, WATCH, null, kind == 1 ? 0xCD : 0xCF), true, false);
+    sendFrames(0x34, 1, p2p(3, seq, PHONE, peer.app, peer.fingerprint, null, kind == 1 ? 0xCD : 0xCF), true, false);
     if (kind == 2 && t.val(7) != null && t.val(7).length <= 1000) {
       JSONObject j = new JSONObject(str(t.val(7)));
       String type = j.optString("t");

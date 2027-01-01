@@ -14,9 +14,9 @@ public class ProtocolTest {
    check(packets.size()==1&&packets.get(0).s==0x34&&Arrays.equals(body,packets.get(0).body));
   }
   byte[] broken=frame(1,1,b(0));broken[6]^=1;try{new Parser().feed(broken);throw new AssertionError();}catch(IOException ok){}
-  byte[] k=rand(32);TLV p=p2p(2,123,PHONE,WATCH,text("{\"t\":\"ping\",\"id\":1}"),0);
+  byte[] k=rand(32);TLV p=p2p(2,123,PHONE,"com.example.watch","fixturePublicFingerprint",text("{\"t\":\"ping\",\"id\":1}"),0);
   for(boolean g:new boolean[]{true,false})check(Arrays.equals(p.encode(),decrypt(encrypt(p,k,g),k,g).encode()));
-  TLV ack=p2p(3,2,PHONE,WATCH,null,0xcf);check(ack.num(8,0)==0xcf&&ack.val(5)==null);
+  TLV ack=p2p(3,2,PHONE,"com.example.watch","fixturePublicFingerprint",null,0xcf);check(ack.num(8,0)==0xcf&&ack.val(5)==null);
   byte[] ikm=new byte[22];Arrays.fill(ikm,(byte)0x0b);check(hex(hkdf(ikm,unhex("000102030405060708090A0B0C"),new String(unhex("F0F1F2F3F4F5F6F7F8F9"),java.nio.charset.StandardCharsets.ISO_8859_1),42)).length()==84);
   // Known SHA256-HMAC test vector and round trip authentication exchange.
   check(hex(hmac(text("key"),text("The quick brown fox jumps over the lazy dog"))).equals("F7BC83F430538424B13298E6AA6FB143EF4D59A14946175997479DBC2D1A3CD8"));
