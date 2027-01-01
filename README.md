@@ -2,6 +2,8 @@
 
 由 **QuantStrato（量子平流）** 开发的华为轻鸿蒙手表离线阅读应用，配套 Android 手机客户端，支持将电子书同步至手表后离线阅读。
 
+## 📥 [下载 Android 客户端（v0.4.9 APK）](https://github.com/yingnya/QuantumReader/releases/download/v0.4.9/QuantumReader-Android-v0.4.9.apk)
+
 ## 适用设备
 
 手表端仅面向支持 **API 6 的轻鸿蒙（Lite Wearable）圆形屏幕设备**。已在 HUAWEI WATCH GT 3 上验证核心同步与阅读功能；其他符合条件的设备仍需实际验证。不支持方形屏幕或不同应用架构的设备。
