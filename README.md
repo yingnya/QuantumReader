@@ -70,3 +70,9 @@
 - [Gadgetbridge](https://codeberg.org/Freeyourgadget/Gadgetbridge)（AGPL-3.0）：华为设备蓝牙协议与配对研究。参考版本：[a0948ee](https://github.com/Freeyourgadget/Gadgetbridge/tree/a0948ee1cbc2a870f91d313f8e37df5f524465f7)。
 
 第三方项目仍适用各自的许可；致谢不替代许可义务。
+
+## 站外贡献者
+
+感谢通过 QQ、社区及其他站外渠道提供问题反馈、真机测试和改进建议的朋友（排名不分先后）：
+
+- 苏箜
