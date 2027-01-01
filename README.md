@@ -8,11 +8,11 @@
 
 ## ☁️ ~~[国内网络下载（蓝奏云）](https://wwavl.lanzn.com/b00ehe5u7e) 密码：`6cgb`~~
 
-> **重要通知：旧版 Android 客户端存在重大配对问题，蓝奏云下载暂时停用。请勿下载旧版，等待 v0.4.10 紧急修复版。**
+> **重要通知：蓝奏云旧版存在重大配对 BUG，暂时停用，请勿下载。请改用下方 GitHub v0.4.10 紧急修复版。**
 
-## 📥 ~~[GitHub 旧版下载（v0.4.9）](https://github.com/yingnya/QuantumReader/releases/download/v0.4.9/QuantumReader-Android-v0.4.9.apk)~~
+## 📥 [GitHub 下载 Android v0.4.10（紧急修复版）](https://github.com/yingnya/QuantumReader/releases/download/v0.4.10/QuantumReader-Android-v0.4.10.apk)
 
-紧急修复版正在发布，请留意 [Releases](https://github.com/yingnya/QuantumReader/releases)。
+新版已移除测试包名与指纹的默认绑定，不再强制配置华为开发者 ID。打开同步页，导入实际安装到手表的**已签名 HAP**，确认识别出的包名和公钥指纹后连接。手表端无需更新。[查看修复说明](https://github.com/yingnya/QuantumReader/releases/tag/v0.4.10)。
 
 ## 适用设备
 
@@ -40,7 +40,7 @@
 
 ## 下载与使用
 
-通过 [Releases](https://github.com/yingnya/QuantumReader/releases) 获取 Android APK 与手表端未签名 HAP。手表 HAP 需要针对自己的设备完成合法签名后才能安装；也可从社区获取已发布的手表版本。打开手机端「同步 → 使用必读与教程」，按提示配置、认证后选择章节同步。
+通过 [Releases](https://github.com/yingnya/QuantumReader/releases) 获取 Android APK 与手表端未签名 HAP。手表 HAP 需要针对自己的设备完成合法签名后才能安装；也可从社区获取已发布的手表版本。打开手机端「同步」，导入实际安装到手表的已签名 HAP 或手动填写真实包名、公钥指纹，认证后选择章节同步；无需登录华为开发者账号。
 
 请勿接受恢复出厂设置提示。若连接失败，先断开后重试。手表端不需要联网即可阅读已同步内容。
 
@@ -49,7 +49,7 @@
 本仓库按 AGPL-3.0 公开量子阅读器两端对应源码。
 
 - [手表端源码（1.0.46 Beta）](watch/)：正式包名 `com.quantstrato.reader`。
-- [Android 端源码（0.4.9，versionCode 19）](android/)：包名 `com.quantstrato.linkdirect`。
+- [Android 端源码（0.4.10，versionCode 20）](android/)：包名 `com.quantstrato.linkdirect`。
 
 手表端仅提供未签名 HAP，不提供证书或设备专用签名包。构建说明见各端目录，签名证书、私钥及私人书籍不随源码提供。
 
