@@ -6,11 +6,13 @@
 
 **Android 系统要求：最低 Android 6.0（API 23，安装要求），建议 Android 12 及以上。Android 6–11 尚未完成真机同步验证，手机需支持蓝牙。**
 
-## ☁️ [国内网络下载（蓝奏云）](https://wwavl.lanzn.com/b00ehe5u7e) 密码：`6cgb`
+## ☁️ ~~[国内网络下载（蓝奏云）](https://wwavl.lanzn.com/b00ehe5u7e) 密码：`6cgb`~~
 
-## 📥 [Github下载](https://github.com/yingnya/QuantumReader/releases/download/v0.4.9/QuantumReader-Android-v0.4.9.apk)
+> **重要通知：旧版 Android 客户端存在重大配对问题，蓝奏云下载暂时停用。请勿下载旧版，等待 v0.4.10 紧急修复版。**
 
-国内用户优先访问蓝奏云连接
+## 📥 ~~[GitHub 旧版下载（v0.4.9）](https://github.com/yingnya/QuantumReader/releases/download/v0.4.9/QuantumReader-Android-v0.4.9.apk)~~
+
+紧急修复版正在发布，请留意 [Releases](https://github.com/yingnya/QuantumReader/releases)。
 
 ## 适用设备
 
