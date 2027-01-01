@@ -28,6 +28,15 @@ public final class MainActivity extends Activity {
   private final Handler ui = new Handler(Looper.getMainLooper());
   private final java.util.concurrent.ExecutorService disk =
       java.util.concurrent.Executors.newSingleThreadExecutor();
+  private final java.util.concurrent.ExecutorService updateWorker =
+      java.util.concurrent.Executors.newSingleThreadExecutor();
+  private TextView updateStatus;
+  private GithubUpdate.Result updateResult;
+  private boolean foreground, guideOpen;
+  private static final String GUIDE_ACK = "importantHapGuideAcknowledgedV2";
+  private boolean updateChecking, updateManual;
+  private static final long AUTO_UPDATE_INTERVAL = 24L * 60L * 60L * 1000L;
+  private long lastManualUpdate;
   private final LinkedHashMap<String, BluetoothDevice> devices = new LinkedHashMap<>();
   private final ArrayList<String> labels = new ArrayList<>();
   private final StringBuilder logText = new StringBuilder();
@@ -73,7 +82,9 @@ public final class MainActivity extends Activity {
   private BluetoothDevice activeDevice;
   private HapIdentity watchIdentity;
   private boolean importingIdentity;
-  private TextView watchIdentityLabel;
+  private TextView watchIdentityLabel, identityToggle;
+  private LinearLayout identityContent;
+  private final AuthRetry authRetry = new AuthRetry();
   private double lastDown;
   private int session;
 
@@ -101,7 +112,8 @@ public final class MainActivity extends Activity {
     showTab("书库");
     refreshBooks();
     if (adapter != null && permitted()) loadBonded();
-    if (!getPreferences(0).getBoolean("guideSeen",false)) showGuide();
+    if (!getPreferences(0).getBoolean(GUIDE_ACK,false)) showGuide();
+    checkGithubUpdate(false);
   }
 
   private final class LinkEvents implements DirectClient.Ui {
@@ -218,23 +230,26 @@ public final class MainActivity extends Activity {
           });
     }
 
-    public void onAuthRejected() {
-      post(
-          () -> {
-            String address = getPreferences(0).getString("watch", null);
-            endLink("身份认证未通过");
-            new AlertDialog.Builder(MainActivity.this)
-                .setTitle("身份认证未通过")
-                .setMessage("旧凭据可能已失效。只清除本应用的本地凭据并重新连接？系统配对将保留。")
-                .setNegativeButton("取消", null)
-                .setPositiveButton(
-                    "清除并重连",
-                    (d, w) -> {
-                      client.clearLocal(address);
-                      startClassic();
-                    })
-                .show();
-          });
+    public void onAuthRejected(String address) {
+      post(() -> {
+        BluetoothDevice device = activeDevice;
+        boolean boot = runOnConnect;
+        if (device == null || watchIdentity == null || address == null || !address.equals(device.getAddress()) ||
+            !authRetry.take(address, watchIdentity.fingerprint) || !client.clearLocal(address)) {
+          endLink("身份认证未通过，请重新连接");
+          return;
+        }
+        append("已保存的本地凭据失效，正在重新连接认证（仅一次）");
+        endLink("本地凭据失效，正在重试…", true);
+        runOnConnect = boot;
+        autoConnect = true;
+        updateConnection();
+        final int retrySession = session;
+        ui.postDelayed(() -> {
+          if (closed || session != retrySession || !autoConnect) return;
+          startClassic(device, true);
+        }, 1200);
+      });
     }
 
     public void onBookmarks(JSONArray items) {
@@ -281,7 +296,10 @@ public final class MainActivity extends Activity {
     selector.setEnabled(!connected && !autoConnect);
   }
 
-  private void endLink(String reason) {
+  private void endLink(String reason) { endLink(reason, false); }
+
+  private void endLink(String reason, boolean preserveRetry) {
+    if (!preserveRetry) authRetry.cancel();
     if (transferring) toast("传输中断，已保存章节可在重连后查重");
     if (transferring) syncInfo.setText("传输中断，任务已保留");
     if(syncMeter!=null&&transferring){syncMeter.setIndeterminate(false);syncMeter.setProgress(0);}
@@ -300,21 +318,27 @@ public final class MainActivity extends Activity {
     updateConnection();
   }
 
-  private void startClassic() {
+  private void startClassic() { startClassic(null, false); }
+
+  private void startClassic(BluetoothDevice retryDevice, boolean retry) {
     if (!configured()) {
+      if (retry) endLink("请先配置手表身份");
       showTab("同步");
       return;
     }
     if (adapter == null) {
+      if (retry) endLink("手机没有蓝牙适配器");
       status.setText("手机没有蓝牙适配器");
       return;
     }
     if (!permitted()) {
+      if (retry) { endLink("蓝牙权限已关闭，请重新连接"); return; }
       pendingConnect = true;
       request();
       return;
     }
     if (!adapter.isEnabled()) {
+      if (retry) endLink("请先打开手机蓝牙");
       status.setText("请先打开手机蓝牙");
       return;
     }
@@ -323,17 +347,20 @@ public final class MainActivity extends Activity {
       return;
     }
     if (devices.isEmpty()) loadBonded();
-    BluetoothDevice d = selected();
+    BluetoothDevice d = retry ? retryDevice : selected();
     if (d == null) {
+      if (retry) endLink("请选择系统已配对的手表");
       status.setText("请选择系统已配对的手表");
       return;
     }
     if (d.getBondState() != BluetoothDevice.BOND_BONDED) {
+      if (retry) endLink("请选择已配对的手表");
       status.setText("请选择已配对的手表");
       return;
     }
     stopScan();
     activeDevice = d;
+    if (!retry) authRetry.begin(d.getAddress(), watchIdentity.fingerprint);
     getPreferences(0).edit().putString("watch", d.getAddress()).apply();
     updatePoint();
     autoConnect = true;
@@ -356,11 +383,8 @@ public final class MainActivity extends Activity {
     LinearLayout header = row();
     header.setPadding(dp(22), dp(15), dp(20), dp(28));
     LinearLayout titles = panel();
-    TextView brand = bold("QUANTSTRATO  ·  0.4", 14, 0xff526689);
-    brand.setLetterSpacing(.13f);
-    titles.addView(brand);
     TextView title = bold("量子阅读器", 35, INK);
-    title.setPadding(0, dp(3), 0, 0);
+    title.setPadding(0, 0, 0, 0);
     titles.addView(title);
     header.addView(titles, weight());
     connectionChip = bold("", 13, BLUE);
@@ -455,14 +479,42 @@ public final class MainActivity extends Activity {
   }
 
   private void buildConnection() {
-    connection.addView(actionText("使用必读与教程   ›", v -> showGuide()));
+    connection.addView(actionText("使用前必读！！！ · 使用教程   ›", v -> showGuide()));
+    LinearLayout about = card(connection);
+    LinearLayout aboutContent = panel();
+    aboutContent.setVisibility(View.GONE);
+    TextView aboutToggle = actionText("关于与更新 · " + installedVersion() + "   ▾ 展开", v -> {
+      boolean expand = aboutContent.getVisibility() != View.VISIBLE;
+      aboutContent.setVisibility(expand ? View.VISIBLE : View.GONE);
+      ((TextView)v).setText("关于与更新 · " + installedVersion() + (expand ? "   ▴ 收起" : "   ▾ 展开"));
+    });
+    about.addView(aboutToggle);
+    about.addView(aboutContent);
+    updateStatus = txt("启动时自动检查 GitHub 更新（每天最多一次）", 14, BLUE);
+    aboutContent.addView(updateStatus);
+    aboutContent.addView(actionText("检查更新   ›", v -> checkGithubUpdate(true)));
+    aboutContent.addView(actionText("GitHub 开源仓库   ›", v -> openGithub(GithubUpdate.REPO)));
+    aboutContent.addView(actionText("GitHub 下载（官方发布）   ›", v -> {
+      if (updateResult != null && !updateResult.apkUrl.isEmpty()) openGithub(updateResult.apkUrl);
+      else if (updateResult != null) openGithub(GithubUpdate.RELEASES);
+      else checkGithubUpdate(true);
+    }));
+    aboutContent.addView(actionText("蓝奏云下载（可能滞后） · 密码 " + GithubUpdate.MIRROR_PASSWORD + "   ›", v -> mirrorDownload()));
     setup = card(connection);
-    setup.addView(bold("手表应用身份", 21, INK));
-    setup.addView(txt("请导入自己安装到手表上的已签名 HAP，或手动填写该应用的公开指纹。无需登录开发者账号。", 15, BLUE));
+    identityContent = panel();
+    identityContent.setVisibility(configured() ? View.GONE : View.VISIBLE);
+    identityToggle = actionText("", v -> {
+      identityContent.setVisibility(identityContent.getVisibility()==View.VISIBLE ? View.GONE : View.VISIBLE);
+      updateIdentityHeading();
+    });
+    setup.addView(identityToggle);
+    setup.addView(identityContent);
+    identityContent.addView(txt("请导入实际安装到手表上的已签名 HAP（通常位于手机内部存储 haps 文件夹），或手动填写该应用的公开指纹。无需登录开发者账号。", 15, BLUE));
     watchIdentityLabel = txt("", 14, BLUE);
-    setup.addView(watchIdentityLabel);
-    button(setup, "导入已签名 HAP", v -> importHap());
-    button(setup, "手动输入公开指纹", v -> manualIdentity());
+    identityContent.addView(watchIdentityLabel);
+    button(identityContent, "导入已签名 HAP", v -> importHap());
+    button(identityContent, "手动输入公开指纹", v -> manualIdentity());
+    updateIdentityHeading();
     center = panel();
     connection.addView(center);
     LinearLayout box = card(center);
@@ -537,6 +589,7 @@ public final class MainActivity extends Activity {
             autoConnect = false;
             stopScan();
             activeDevice = d;
+            authRetry.begin(d.getAddress(), watchIdentity.fingerprint);
             getPreferences(0).edit().putString("watch", d.getAddress()).apply();
             updateConnection();
             client.connect(d);
@@ -1019,28 +1072,126 @@ public final class MainActivity extends Activity {
     return watchIdentity != null;
   }
 
+  private String installedVersion() {
+    try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+    catch (Exception e) { return ""; }
+  }
+
+  private void openGithub(String url) {
+    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+    catch (Exception e) { toast("手机无法打开浏览器，请访问 github.com/yingnya/QuantumReader"); }
+  }
+
+  private void mirrorDownload() {
+    new AlertDialog.Builder(this).setTitle("蓝奏云下载")
+        .setMessage("提取密码：" + GithubUpdate.MIRROR_PASSWORD +
+            "\n蓝奏云可能尚未同步最新版本，请以 GitHub 版本为准，下载前核对版本号。")
+        .setNegativeButton("取消", null)
+        .setPositiveButton("浏览器打开", (d,w) -> openGithub(GithubUpdate.MIRROR)).show();
+  }
+
+  private void showUpdateResult(String message) {
+    AlertDialog.Builder dialog = new AlertDialog.Builder(this)
+        .setTitle("GitHub 更新").setMessage(message +
+            "\n\n蓝奏云提取密码：" + GithubUpdate.MIRROR_PASSWORD +
+            "（镜像可能滞后，以 GitHub 版本为准）。")
+        .setNegativeButton("关闭", null)
+        .setNeutralButton("蓝奏云下载", (d,w) -> mirrorDownload());
+    String apk = updateResult == null ? "" : updateResult.apkUrl;
+    dialog.setPositiveButton(apk.isEmpty() ? "GitHub 发布页" : "GitHub 直链下载",
+        (d,w) -> openGithub(apk.isEmpty() ? GithubUpdate.RELEASES : apk)).show();
+  }
+
+  private void checkGithubUpdate(boolean manual) {
+    if (closed || updateStatus == null) return;
+    if (updateChecking) {
+      if (manual) { updateManual = true; toast("正在检查更新，请稍候"); }
+      return;
+    }
+    long now = System.currentTimeMillis();
+    long elapsed = SystemClock.elapsedRealtime();
+    if (manual && lastManualUpdate != 0 && elapsed - lastManualUpdate < 60000L) {
+      if (updateResult != null && foreground && !guideOpen) showUpdateResult(updateStatus.getText().toString());
+      else toast("刚刚检查过，请稍后再试");
+      return;
+    }
+    SharedPreferences prefs = getPreferences(0);
+    long last = prefs.getLong("githubUpdateAttempt", 0);
+    String version = installedVersion();
+    if (!manual && version.equals(prefs.getString("githubUpdateVersion", "")) &&
+        now >= last && last > 0 && now - last < AUTO_UPDATE_INTERVAL) {
+      updateStatus.setText(prefs.getString("githubUpdateStatus", "今日已自动检查，可手动刷新"));
+      return;
+    }
+    prefs.edit().putLong("githubUpdateAttempt", now).putString("githubUpdateVersion", version)
+        .putString("githubUpdateStatus", "最近已尝试检查更新，可手动刷新").apply();
+    if (manual) lastManualUpdate = elapsed;
+    updateChecking = true;
+    updateManual = manual;
+    updateStatus.setText("正在检查 GitHub 更新…");
+    updateWorker.execute(() -> {
+      GithubUpdate.Result result = GithubUpdate.fetch(version);
+      ui.post(() -> {
+        if (closed) return;
+        updateChecking = false;
+        updateResult = result;
+        String message;
+        if (result.state == GithubUpdate.State.NEWER) {
+          message = "发现新版本 " + result.version + (result.apkUrl.isEmpty() ? "。未找到对应安卓 APK，请在 GitHub 发布页核对。" : "，可通过 GitHub 直链下载。");
+        } else if (result.state == GithubUpdate.State.CURRENT) {
+          message = "当前已是最新版本或更新版本（GitHub 发布：" + result.version + "）。";
+        } else {
+          message = "暂时无法确认 GitHub 更新，可能是网络或限流，请稍后手动检查。";
+        }
+        prefs.edit().putString("githubUpdateStatus", message).apply();
+        updateStatus.setText(message);
+        if (updateManual && foreground && !guideOpen) showUpdateResult(message);
+        else if (result.state == GithubUpdate.State.NEWER && foreground && !guideOpen) toast(message);
+        updateManual = false;
+      });
+    });
+  }
+
+  private void acknowledgeGuide() {
+    getPreferences(0).edit().putBoolean(GUIDE_ACK,true).putBoolean("guideSeen",true).apply();
+  }
+
   private void showGuide() {
+    if (closed || guideOpen) return;
+    guideOpen=true;
+    boolean required=!getPreferences(0).getBoolean(GUIDE_ACK,false);
     ScrollView scrollView=new ScrollView(this);
     LinearLayout guide=panel();
     guide.setPadding(dp(24),dp(12),dp(24),dp(8));
     scrollView.addView(guide);
-    guide.addView(bold("使用前请先看",18,INK));
-    guide.addView(txt("只连接自己已配对的手表。出现普通配对确认时，请核对设备。若提示恢复出厂或解绑，请拒绝并断开。",15,BLUE));
-    guide.addView(bold("配置手表应用身份",18,INK));
-    guide.addView(txt("打开「同步」，导入实际安装的已签名 HAP，或输入开发者提供的手表包名_签名公钥。无需登录华为开发者账号。",15,BLUE));
-    guide.addView(bold("传第一本书",18,INK));
-    guide.addView(txt("手表打开「设置 → 同步」。手机在同步页选择已配对的手表，点「自动连接」，允许蓝牙权限。绿点亮起后等待测速结束。",15,BLUE));
-    guide.addView(txt("在书库导入 TXT 或 EPUB，点书卡后选择起止章，每批最多 20 章。点「加入同步任务」，回到同步页点「立即同步」。自动同步可按手表阅读进度补充后续章节。",15,BLUE));
-    guide.addView(bold("传输慢或进度停住",18,INK));
-    guide.addView(txt("首次传输前 5% 可能较慢。查看当前分片和已用时间，保持手表同步页打开并靠近手机。测速只测通信，传书还需要写入和回读。",15,BLUE));
-    guide.addView(txt("同一分片长时间没有变化时，等待自动重试。若提示失败，或超过约 90 秒仍停在同一步，点取消同步，重新打开手表同步页，在手机断开后重连并重试。已保存的章节会查重。",15,BLUE));
-    guide.addView(txt("若旧凭据被拒，可按提示只清除本应用的本地凭据，再正常认证。反复失败时点「同步 → 复制诊断日志」反馈。",15,BLUE));
-    guide.addView(bold("在手表上阅读",18,INK));
-    guide.addView(txt("点封面进入目录，左右点按正文边缘翻页。长按正文打开阅读菜单，自动翻页须先在设置启用。长按封面进入详情，确认删除只移除手表副本。教程可在同步页再次打开。",15,BLUE));
-    new AlertDialog.Builder(this).setTitle("量子阅读器 · 使用必读").setView(scrollView)
-      .setNeutralButton("配置手表身份",(dialog,which)->showTab("同步"))
-      .setPositiveButton("开始使用",null)
-      .setOnDismissListener(d->getPreferences(0).edit().putBoolean("guideSeen",true).apply()).show();
+    guide.addView(bold("重要提示：请保留已签名 HAP 安装包",20,0xff9b2424));
+    guide.addView(txt("手机需要读取实际安装到手表上的已签名 HAP，自动识别手表应用包名和签名公钥指纹。请勿随意删除安装包。",16,INK));
+    guide.addView(bold("① 找不到 haps 文件夹或 HAP 文件？",18,INK));
+    guide.addView(txt("请先在腕连（腕连社区）中检查是否开启了「安装后自动删除安装包」选项（如当前版本提供该选项），建议关闭它，再构建、签名或安装。",16,INK));
+    guide.addView(txt("已签名 HAP 通常位于手机内部存储根目录的 haps 文件夹：/storage/emulated/0/haps。打开文件管理器，进入「内部存储 → haps」，不是 Android 系统根目录。若文件夹不存在，可手动创建 haps 文件夹；也可在下载、腕连导出或签名工具指定的保存位置查找。",16,INK));
+    guide.addView(bold("② 如果安装包已经删除",18,INK));
+    guide.addView(txt("请在腕连或签名工具重新构建并签名，然后将新构建的已签名 HAP 重新安装到手表。保留这份安装包，随后在量子阅读器手机端选择完全相同的已签名 HAP。无需恢复出厂或主动卸载原应用。",16,INK));
+    guide.addView(bold("③ 如何配置应用指纹",18,INK));
+    guide.addView(txt("打开手机端「同步 → 手表应用身份 → 导入已签名 HAP」，在文件选择器进入内部存储的 haps 文件夹或实际保存位置，选中刚才安装到手表的 HAP。应用会在本地读取并核验签名，自动识别包名和公开指纹；核对实际安装的应用并确认保存后再连接。无需华为开发者账号。",16,INK));
+    guide.addView(txt("仅当导入格式不受支持时，可使用「手动输入公开指纹」，填写该应用开发者提供的准确「手表包名_签名公钥」，不要猜测，也不要填写证书 SHA-256。",15,BLUE));
+    guide.addView(bold("④ 连接与阅读",18,INK));
+    guide.addView(txt("只连接自己已配对的手表。出现普通配对确认时，请核对设备。若提示恢复出厂或解绑，请拒绝并断开。手表打开「设置 → 同步」，手机在同步页选择已配对手表，点「自动连接」，允许蓝牙权限。",15,BLUE));
+    guide.addView(txt("在书库导入 TXT 或 EPUB，选择起止章，每批最多 20 章，加入同步任务后在同步页点「立即同步」。首次分片可能较慢，保持手表同步页打开并靠近手机。测速只测通信，传书还需要写入和回读。",15,BLUE));
+    guide.addView(txt("若传输失败，等待自动重试；长时间停在同一步时可取消、断开重连并重新同步。若确认旧凭据被手表拒绝，手机端自动仅清除该手表与应用身份的本地凭据并重连一次；如手表出现正常配对确认，请本人确认。不会重置手表。可复制诊断日志反馈。",15,BLUE));
+    guide.addView(txt("在手表点封面进入目录，左右点按正文边缘翻页，长按正文打开阅读菜单。教程可在同步页再次打开。",15,BLUE));
+    AlertDialog dialog=new AlertDialog.Builder(this)
+      .setTitle("使用前必读！！！")
+      .setView(scrollView)
+      .setCancelable(!required)
+      .setNeutralButton("配置手表身份",(d,w)->{acknowledgeGuide();showTab("同步");identityContent.setVisibility(View.VISIBLE);updateIdentityHeading();})
+      .setPositiveButton("我已阅读", (d,w)->acknowledgeGuide())
+      .setOnDismissListener(d->{
+        guideOpen=false;
+        if (!closed && foreground && updateResult!=null && updateResult.state==GithubUpdate.State.NEWER)
+          toast(updateStatus.getText().toString());
+      }).create();
+    dialog.setCanceledOnTouchOutside(!required);
+    dialog.show();
   }
 
   private boolean canChangeIdentity() {
@@ -1073,7 +1224,8 @@ public final class MainActivity extends Activity {
       if(watchIdentity!=null && watchIdentity.fingerprint.equals(chosen.fingerprint)){toast("该身份已配置");return;}
       watchIdentity=chosen;
       getPreferences(0).edit().putString("watchFingerprintV2",chosen.fingerprint).apply();
-      endLink("手表身份已更新，请重新连接"); updateGate();
+      endLink("手表身份已更新，请重新连接");
+      identityContent.setVisibility(View.GONE); updateGate();
     }).show();
   }
   private void readHap(Uri uri) {
@@ -1089,9 +1241,17 @@ public final class MainActivity extends Activity {
       }
     });
   }
+  private void updateIdentityHeading() {
+    if (identityToggle == null || identityContent == null) return;
+    String detail = configured() ? "已配置 · "+watchIdentity.app : "尚未配置";
+    identityToggle.setText("手表应用身份 · "+detail+
+      (identityContent.getVisibility()==View.VISIBLE ? "   ▴ 收起" : "   ▾ 展开配置"));
+  }
+
   private void updateGate() {
     boolean valid = configured();
     setup.setVisibility(View.VISIBLE);
+    updateIdentityHeading();
     center.setVisibility(valid ? View.VISIBLE : View.GONE);
     if(watchIdentityLabel!=null)watchIdentityLabel.setText(valid ? "已配置 · "+watchIdentity.app : "尚未配置手表应用");
     if(account!=null)account.setText(valid ? "手表应用 · "+watchIdentity.app : "未配置手表身份");
@@ -1782,11 +1942,15 @@ public final class MainActivity extends Activity {
     }
   }
 
+  @Override protected void onResume() { super.onResume(); foreground = true; }
+  @Override protected void onPause() { foreground = false; super.onPause(); }
+
   @Override
   protected void onDestroy() {
     closed = true;
     stopScan();
     ui.removeCallbacksAndMessages(null);
+    updateWorker.shutdownNow();
     disk.shutdownNow();
     if (client != null) client.close();
     super.onDestroy();

@@ -6,13 +6,14 @@
 
 **Android 系统要求：最低 Android 6.0（API 23，安装要求），建议 Android 12 及以上。Android 6–11 尚未完成真机同步验证，手机需支持蓝牙。**
 
-## ☁️ ~~[国内网络下载（蓝奏云）](https://wwavl.lanzn.com/b00ehe5u7e) 密码：`6cgb`~~
+## ☁️ [国内网络下载（蓝奏云）](https://wwavl.lanzn.com/b00ehe5u7e) 密码：`6cgb`
 
-> **重要通知：蓝奏云旧版存在重大配对 BUG，暂时停用，请勿下载。请改用下方 GitHub v0.4.10 紧急修复版。**
+> [!IMPORTANT]
+> **重大配对 BUG：请立即更新至 Android v0.4.12。** 0.4.9 及更早的相关版本固定使用了开发者测试手表包名和签名公钥指纹，可能导致其他用户无法正常认证连接。新版会根据你实际安装的已签名 HAP 自动识别正确应用身份，无需登录开发者账号。请安装 0.4.12 后，在同步页导入与手表安装包完全相同的已签名 HAP。蓝奏云镜像如尚未同步 0.4.12，请优先使用下方 GitHub 下载链接。
 
-## 📥 [GitHub 下载 Android v0.4.10（紧急修复版）](https://github.com/yingnya/QuantumReader/releases/download/v0.4.10/QuantumReader-Android-v0.4.10.apk)
+## 📥 [GitHub 下载 Android v0.4.12（最新版）](https://github.com/yingnya/QuantumReader/releases/download/v0.4.12/QuantumReader-Android-v0.4.12.apk)
 
-新版已移除测试包名与指纹的默认绑定，不再强制配置华为开发者 ID。打开同步页，导入实际安装到手表的**已签名 HAP**，确认识别出的包名和公钥指纹后连接。手表端无需更新。[查看修复说明](https://github.com/yingnya/QuantumReader/releases/tag/v0.4.10)。
+新版继续保留动态手表应用身份：不内置测试包名或指纹，无需登录华为开发者 ID。新增首次使用必读、可折叠的应用身份与更新卡片、GitHub 自动检查和下载，以及明确旧凭据被拒时仅清除对应本地 token 并自动重连一次。手表端无需更新。[查看 v0.4.12 发布说明](https://github.com/yingnya/QuantumReader/releases/tag/v0.4.12)。
 
 ## 适用设备
 
@@ -42,14 +43,18 @@
 
 通过 [Releases](https://github.com/yingnya/QuantumReader/releases) 获取 Android APK 与手表端未签名 HAP。手表 HAP 需要针对自己的设备完成合法签名后才能安装；也可从社区获取已发布的手表版本。打开手机端「同步」，导入实际安装到手表的已签名 HAP 或手动填写真实包名、公钥指纹，认证后选择章节同步；无需登录华为开发者账号。
 
-请勿接受恢复出厂设置提示。若连接失败，先断开后重试。手表端不需要联网即可阅读已同步内容。
+**使用前必读：** 在手机内部存储根目录的 `haps` 文件夹（通常是 `/storage/emulated/0/haps`）或安装工具的导出/下载目录找到签名安装包。若找不到，请检查腕连是否开启「安装后自动删除安装包」（若版本提供该选项）。若已经删除，请重新构建、签名，将新签名 HAP 安装到手表，再在手机「同步 → 手表应用身份 → 导入已签名 HAP」选择完全相同的包，确认自动读取的包名及公钥指纹。指纹配置不需要登录华为开发者账号，不要猜测指纹。
+
+「同步 → 关于与更新」默认折叠，展开可手动检查 GitHub 更新和下载。应用启动时自动检查公开 GitHub 正式发布，不上传手表身份、书籍或凭据，不自动安装。蓝奏云链接已开放；镜像可能滞后，请核对版本为 0.4.12，以 GitHub 为准。
+
+若确认旧本地认证凭据被拒，应用自动仅清除当前设备和手表签名身份对应的 token，断开并重新连接一次；普通网络超时不会清除凭据，系统配对和书籍会保留。正常配对 PIN 仍需本人确认。请勿接受恢复出厂设置提示。手表端不需要联网即可阅读已同步内容。
 
 ## 关于本仓库
 
 本仓库按 AGPL-3.0 公开量子阅读器两端对应源码。
 
 - [手表端源码（1.0.46 Beta）](watch/)：正式包名 `com.quantstrato.reader`。
-- [Android 端源码（0.4.10，versionCode 20）](android/)：包名 `com.quantstrato.linkdirect`。
+- [Android 端源码（0.4.12，versionCode 22）](android/)：包名 `com.quantstrato.linkdirect`。
 
 手表端仅提供未签名 HAP，不提供证书或设备专用签名包。构建说明见各端目录，签名证书、私钥及私人书籍不随源码提供。
 

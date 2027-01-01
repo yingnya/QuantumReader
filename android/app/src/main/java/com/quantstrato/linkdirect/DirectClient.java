@@ -39,7 +39,7 @@ final class DirectClient {
 
     default void onProbeReady() {}
 
-    default void onAuthRejected() {}
+    default void onAuthRejected(String address) {}
 
     default void onSpeed(double bytesPerSecond, String dir) {}
 
@@ -688,15 +688,8 @@ final class DirectClient {
                       (t, sec, label) -> request(1, 0x28, t, false, true, sec, label),
                       ui::log);
             } catch (Exception ex) {
-              if (saved) {
-                ui.log("已保存凭据可能被运动健康重连替换；若是身份或 HMAC 校验失败，请仅清除本 APP 凭据，重新连接认证。不会自动重配对。");
-                String m = ex.getMessage();
-                rejected =
-                    m != null
-                        && (m.contains("groupErrorMsg")
-                            || m.contains("errorCode")
-                            || m.contains("验证失败"));
-              }
+              rejected = AuthRetry.stale(saved, ex);
+              if (rejected) ui.log("本地已保存凭据被手表拒绝"); 
               throw ex;
             }
             // No Account Setup / Extended Account / synchronization commands are implemented.
@@ -710,11 +703,11 @@ final class DirectClient {
             linkReady = false;
             ui.state("认证未完成，已停止");
             ui.log(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
-            ui.log("先点断开，等几秒重连；如为旧凭据拒绝，可明确清除本应用凭据。不要重置手表。");
+            if (!rejected) ui.log("认证未完成，请断开后重连；不要重置手表。");
           } finally {
             authInProgress = false;
             if (paired) ui.onAuthenticated();
-            else if (rejected) ui.onAuthRejected();
+            else if (rejected) ui.onAuthRejected(deviceAddr);
             else ui.onSetupFailed("认证未完成，请重新连接");
           }
         });
@@ -783,11 +776,14 @@ final class DirectClient {
     }
   }
 
-  void clearLocal(String address) {
+  boolean clearLocal(String address) {
     if (peer != null && address != null && !paired && !authInProgress && !connecting) {
       ctx.getSharedPreferences("pair", 0).edit().remove(tokenKey(address)).apply();
-      ui.log("已清除本 APP 本地凭据，不修改手表；请断开再重新连接认证");
-    } else ui.log("请先停止连接/认证，再选择已连接过的手表清除本地凭据");
+      ui.log("已清除该设备及应用身份的本地凭据；系统配对保留");
+      return true;
+    }
+    ui.log("请先停止连接/认证，再选择已连接过的手表清除本地凭据");
+    return false;
   }
 
   void ping() {
