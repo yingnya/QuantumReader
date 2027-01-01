@@ -4,6 +4,8 @@
 
 # Android客户端（导入书本）下载⬇️
 
+**Android 系统要求：最低 Android 6.0（API 23，安装要求），建议 Android 12 及以上。Android 6–11 尚未完成真机同步验证，手机需支持蓝牙。**
+
 ## ☁️ [国内网络下载（蓝奏云）](https://wwavl.lanzn.com/b00ehe5u7e) 密码：`6cgb`
 
 ## 📥 [Github下载](https://github.com/yingnya/QuantumReader/releases/download/v0.4.9/QuantumReader-Android-v0.4.9.apk)
