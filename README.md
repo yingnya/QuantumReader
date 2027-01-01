@@ -4,6 +4,10 @@
 
 ## 📥 [下载 Android 客户端（v0.4.9 APK）](https://github.com/yingnya/QuantumReader/releases/download/v0.4.9/QuantumReader-Android-v0.4.9.apk)
 
+## ☁️ [国内备用下载（蓝奏云）](https://wwavl.lanzn.com/b00ehe5u7e)
+
+如果国内访问 GitHub 或下载速度较慢，可使用此链接。密码：`6cgb`。
+
 ## 适用设备
 
 手表端仅面向支持 **API 6 的轻鸿蒙（Lite Wearable）圆形屏幕设备**。已在 HUAWEI WATCH GT 3 上验证核心同步与阅读功能；其他符合条件的设备仍需实际验证。不支持方形屏幕或不同应用架构的设备。
