@@ -2,11 +2,11 @@
 
 由 **QuantStrato（量子平流）** 开发的华为轻鸿蒙手表离线阅读应用，配套 Android 手机客户端，支持将电子书同步至手表后离线阅读。
 
+## ☁️ [国内备用下载（蓝奏云）](https://wwavl.lanzn.com/b00ehe5u7e) 密码：`6cgb`
+
 ## 📥 [下载 Android 客户端（v0.4.9 APK）](https://github.com/yingnya/QuantumReader/releases/download/v0.4.9/QuantumReader-Android-v0.4.9.apk)
 
-## ☁️ [国内备用下载（蓝奏云）](https://wwavl.lanzn.com/b00ehe5u7e)
-
-如果国内访问 GitHub 或下载速度较慢，可使用此链接。密码：`6cgb`。
+如果国内访问 GitHub 或下载速度较慢，可使用此链接。
 
 ## 适用设备
 
