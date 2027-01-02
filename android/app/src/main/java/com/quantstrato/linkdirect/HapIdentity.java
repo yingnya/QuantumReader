@@ -41,8 +41,23 @@ final class HapIdentity {
         int e=-1;
         for(int i=b.length-22;i>=Math.max(0,b.length-65557);i--) if(le32(b,i)==0x06054b50&&i+22+le16(b,i+20)==b.length){e=i;break;}
         if(e<0)throw invalid("不是有效HAP ZIP");
-        int cd=le32(b,e+16);
-        if(cd<32||cd>e||!ascii(b,cd-20,"HAP Sig Block 42")&&!ascii(b,cd-20,"HAP Sig Block 58"))throw invalid("HAP没有可识别的应用签名；请先签名");
+        int cd=le32(b,e+16), cdLen=le32(b,e+12);
+        if(cd<0||cd>e||cdLen<0||cdLen!=e-cd||le16(b,e+4)!=0||le16(b,e+6)!=0||le16(b,e+8)!=le16(b,e+10))throw invalid("HAP ZIP目录损坏");
+        boolean outer=ascii(b,cd-20,"HAP Sig Block 42")||ascii(b,cd-20,"HAP Sig Block 58");
+        if(!outer){
+            // Inner-only HAP is deliberately a narrowly recognized ZIP. No unaccounted
+            // bytes between the local entry and central directory: an outer block with
+            // missing/corrupted magic cannot silently become an inner-only HAP.
+            String name=singleBinZip(b,cd,e);
+            try(ZipInputStream z=new ZipInputStream(new ByteArrayInputStream(b))){
+                ZipEntry item=z.getNextEntry();
+                if(item==null||!name.equals(item.getName()))throw invalid("HAP BIN目录不一致");
+                SignedIdentity si=readInner(readBounded(z,LIMIT));
+                if(z.getNextEntry()!=null)throw invalid("HAP包含额外条目");
+                return fingerprint(si.app,si.signer);
+            }
+        }
+        if(cd<32)throw invalid("应用签名块损坏");
         int count=le32(b,cd-32), len=le32(b,cd-28);
         if(le32(b,cd-24)!=0||count<1||count>32||len<32+count*12||len>cd)throw invalid("应用签名块损坏");
         int start=cd-len;
@@ -57,12 +72,7 @@ final class HapIdentity {
         if(sign==null||profile==null)throw invalid("未找到应用签名或Profile");
         Cms sig=Cms.read(sign), prof=Cms.read(profile);
         verifyOuterDigest(b,start,cd,e,optional,sig.content);
-        JSONObject bundle=new JSONObject(new String(prof.content,StandardCharsets.UTF_8)).getJSONObject("bundle-info");
-        String app=bundle.getString("bundle-name");checkApp(app);
-        String s=bundle.optString("development-certificate",bundle.optString("distribution-certificate",""));
-        if(s.isEmpty())throw invalid("Profile缺少应用证书");
-        X509Certificate profileCert=certificate(s.getBytes(StandardCharsets.UTF_8));
-        if(!Arrays.equals(profileCert.getEncoded(),sig.cert.getEncoded()))throw invalid("应用签名证书与Profile不一致");
+        String app=profileApp(prof,sig);
         String packageFromFile=null;
         try(ZipInputStream z=new ZipInputStream(new ByteArrayInputStream(b))){
             int entries=0, skipped=0;
@@ -73,25 +83,11 @@ final class HapIdentity {
                     if(packageFromFile!=null)throw invalid("HAP包含重复应用配置");
                     JSONObject config=new JSONObject(new String(readBounded(z,1024*1024),StandardCharsets.UTF_8));
                     packageFromFile=config.getJSONObject("app").getString("bundleName");
-                }else if(n.equals("entry-debug-signed.bin")||n.equals("entry-release-signed.bin")||n.equals("entry-signed.bin")){
+                }else if(isSignedBin(n)){
                     if(packageFromFile!=null)throw invalid("HAP含多个应用配置");
-                    byte[] inner=readBounded(z,LIMIT);
-                    if(inner.length<37)throw invalid("无效Lite Wearable BIN");
-                    int nlen=be32(inner,1);
-                    if(inner[0]!=(byte)0xbe||nlen<1||nlen>128||inner.length<5+nlen+32)throw invalid("无效Lite Wearable BIN");
-                    packageFromFile=new String(inner,5,nlen,StandardCharsets.UTF_8);
-                    // Signed Lite BIN: footer block length includes the footer. Two 8-byte heads
-                    // at its start reference provisioning and signing CMS by absolute offsets.
-                    int f=inner.length-32;
-                    if(!ascii(inner,f,"hw signed app   1000"))throw invalid("BIN没有内层应用签名");
-                    int blen=be32(inner,f+20),nblocks=be32(inner,f+24);
-                    int first=inner.length-blen;
-                    if(nblocks!=2||first<5+nlen||first+16>f)throw invalid("BIN签名块损坏");
-                    int po=be32(inner,first+4),so=be32(inner,first+12);
-                    if(po!=first+16||so<=po||so>=f)throw invalid("BIN签名偏移错误");
-                    Cms innerProfile=Cms.read(Arrays.copyOfRange(inner,po,so));
-                    Cms innerSign=Cms.read(Arrays.copyOfRange(inner,so,f));
-                    if(!Arrays.equals(innerSign.cert.getEncoded(),sig.cert.getEncoded())||!Arrays.equals(innerProfile.content,prof.content))throw invalid("HAP内外签名身份不一致");
+                    SignedIdentity inner=readInner(readBounded(z,LIMIT));
+                    packageFromFile=inner.app;
+                    if(!Arrays.equals(inner.signer.getEncoded(),sig.cert.getEncoded())||!Arrays.equals(inner.profile,prof.content))throw invalid("HAP内外签名身份不一致");
                 } else {
                     byte[] scratch=new byte[8192];int nread;
                     while((nread=z.read(scratch))!=-1){if(nread>LIMIT-skipped)throw invalid("HAP解压数据过大");skipped+=nread;}
@@ -99,8 +95,71 @@ final class HapIdentity {
             }
         }
         if(!app.equals(packageFromFile))throw invalid("HAP中应用包名与签名Profile不一致");
-        if(!(sig.cert.getPublicKey() instanceof ECPublicKey))throw invalid("仅支持EC应用签名证书");
-        ECPublicKey ec=(ECPublicKey)sig.cert.getPublicKey();
+        return fingerprint(app,sig.cert);
+    }
+    private static boolean isSignedBin(String name){return name.equals("signed.bin")||name.equals("entry-debug-signed.bin")||name.equals("entry-release-signed.bin")||name.equals("entry-signed.bin");}
+    private static String singleBinZip(byte[] b,int cd,int e)throws IOException{
+        if(le16(b,e+10)!=1||cd<30||e-cd<46||le32(b,cd)!=0x02014b50||le32(b,0)!=0x04034b50)throw invalid("HAP没有可识别的应用签名；请导入已签名HAP");
+        int flags=le16(b,cd+8), method=le16(b,cd+10), crc=le32(b,cd+16), packed=le32(b,cd+20), unpacked=le32(b,cd+24);
+        int nn=le16(b,cd+28), extra=le16(b,cd+30), comment=le16(b,cd+32);
+        if(nn<1||cd+46L+nn+extra+comment!=e||le16(b,cd+34)!=0||le32(b,cd+42)!=0||packed<0||unpacked<=0||unpacked>LIMIT||(flags&1)!=0||(method!=0&&method!=8))throw invalid("HAP BIN ZIP目录无效");
+        String name=new String(b,cd+46,nn,StandardCharsets.US_ASCII);
+        if(!isSignedBin(name)||!ascii(b,cd+46,name))throw invalid("HAP没有可识别的应用签名；请导入已签名HAP");
+        int localName=le16(b,26), localExtra=le16(b,28);
+        long end=30L+localName+localExtra+packed;
+        if(localName!=nn||end>cd||!ascii(b,30,name)||le16(b,6)!=flags||le16(b,8)!=method)throw invalid("HAP BIN ZIP头不一致");
+        if((flags&8)==0){
+            if(end!=cd||le32(b,14)!=crc||le32(b,18)!=packed||le32(b,22)!=unpacked)throw invalid("HAP存在未识别的签名块或ZIP数据");
+        }else{
+            int d=(int)end;
+            if(cd-d==16&&le32(b,d)==0x08074b50)d+=4;
+            if(cd-d!=12||le32(b,d)!=crc||le32(b,d+4)!=packed||le32(b,d+8)!=unpacked)throw invalid("HAP存在未识别的签名块或ZIP数据");
+        }
+        return name;
+    }
+    private static final class SignedIdentity {
+        final String app;final X509Certificate signer;final byte[] profile;
+        SignedIdentity(String app,X509Certificate signer,byte[] profile){this.app=app;this.signer=signer;this.profile=profile;}
+    }
+    private static SignedIdentity readInner(byte[] inner)throws Exception{
+        if(inner.length<37)throw invalid("无效Lite Wearable BIN");
+        int nlen=be32(inner,1), f=inner.length-32;
+        if(inner[0]!=(byte)0xbe||nlen<1||nlen>128||5+nlen>f)throw invalid("无效Lite Wearable BIN");
+        String app=new String(inner,5,nlen,StandardCharsets.UTF_8);checkApp(app);
+        if(!ascii(inner,f,"hw signed app   1000"))throw invalid("BIN没有内层应用签名");
+        int blen=be32(inner,f+20),nblocks=be32(inner,f+24);
+        if(blen<48||blen>inner.length||nblocks!=2||be32(inner,f+28)!=0)throw invalid("BIN签名块损坏");
+        int first=inner.length-blen;
+        if(first<5+nlen||first>f-16)throw invalid("BIN签名块损坏");
+        int pt=be32(inner,first),po=be32(inner,first+4),st=be32(inner,first+8),so=be32(inner,first+12);
+        if(po!=first+16||so<=po||so>=f||(pt>>>24)!=2||(pt&0xffffff)!=so-po||st!=0)throw invalid("BIN签名偏移错误");
+        Cms innerProfile=Cms.read(Arrays.copyOfRange(inner,po,so));
+        Cms innerSign=Cms.read(Arrays.copyOfRange(inner,so,f));
+        if(!app.equals(profileApp(innerProfile,innerSign)))throw invalid("BIN应用包名与签名Profile不一致");
+        verifyInnerDigest(inner,so,innerSign.content);
+        return new SignedIdentity(app,innerSign.cert,innerProfile.content);
+    }
+    private static String profileApp(Cms profile,Cms sig)throws Exception{
+        JSONObject bundle=new JSONObject(new String(profile.content,StandardCharsets.UTF_8)).getJSONObject("bundle-info");
+        String app=bundle.getString("bundle-name");checkApp(app);
+        String s=bundle.optString("development-certificate",bundle.optString("distribution-certificate",""));
+        if(s.isEmpty())throw invalid("Profile缺少应用证书");
+        X509Certificate profileCert=certificate(s.getBytes(StandardCharsets.UTF_8));
+        if(!Arrays.equals(profileCert.getEncoded(),sig.cert.getEncoded()))throw invalid("应用签名证书与Profile不一致");
+        return app;
+    }
+    // Lite BIN v1000: SHA256 of the concatenated SHA256 digests of 4096-byte
+    // chunks, covering the whole BIN prefix, signed table and profile before application CMS.
+    private static void verifyInnerDigest(byte[] b,int end,byte[] signed)throws Exception{
+        byte[] header={0x31,0x30,0x30,0x30,0,0x30,0,1,0,(byte)0x88,0,6,0,0,0,0x20};
+        if(signed.length!=48||!Arrays.equals(header,Arrays.copyOf(signed,16)))throw invalid("不支持此BIN签名摘要格式");
+        MessageDigest chunk=MessageDigest.getInstance("SHA-256"), total=MessageDigest.getInstance("SHA-256");
+        for(int p=0;p<end;){int n=Math.min(4096,end-p);chunk.update(b,p,n);total.update(chunk.digest());p+=n;}
+        if(!MessageDigest.isEqual(total.digest(),Arrays.copyOfRange(signed,16,48)))throw invalid("BIN文件摘要不匹配，文件可能损坏");
+    }
+    private static HapIdentity fingerprint(String app,X509Certificate signer)throws Exception{
+        if(!(signer.getPublicKey() instanceof ECPublicKey))throw invalid("仅支持EC应用签名证书");
+        ECPublicKey ec=(ECPublicKey)signer.getPublicKey();
         if(ec.getParams().getCurve().getField().getFieldSize()!=256)throw invalid("应用证书不是P-256签名公钥");
         byte[] p=new byte[65];p[0]=4;point(ec.getW().getAffineX(),p,1);point(ec.getW().getAffineY(),p,33);
         return manual(app+"_"+Base64.encodeToString(p,Base64.NO_WRAP));
@@ -129,7 +188,7 @@ final class HapIdentity {
     }
     private static void putLe32(byte[] b,int i,int v){for(int j=0;j<4;j++)b[i+j]=(byte)(v>>>(8*j));}
     private static void point(BigInteger n,byte[] p,int off)throws Exception{byte[] b=n.toByteArray();if(b.length>33)throw invalid("EC坐标过长");int len=Math.min(32,b.length);System.arraycopy(b,b.length-len,p,off+32-len,len);}
-    private static void checkApp(String a)throws Exception{if(a.length()>128||!a.matches("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+"))throw invalid("手表应用包名无效");}
+    private static void checkApp(String a)throws Exception{if(a.length()>128||!a.matches("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+"))throw invalid("手表应用包名无效");}
     private static IOException invalid(String s){return new IOException(s);}
     private static boolean ascii(byte[] b,int off,String s){if(off<0||off+s.length()>b.length)return false;for(int i=0;i<s.length();i++)if(b[off+i]!=(byte)s.charAt(i))return false;return true;}
     private static int le16(byte[] b,int i){return (b[i]&255)|((b[i+1]&255)<<8);}

@@ -509,7 +509,7 @@ public final class MainActivity extends Activity {
     });
     setup.addView(identityToggle);
     setup.addView(identityContent);
-    identityContent.addView(txt("请导入实际安装到手表上的已签名 HAP（通常位于手机内部存储 haps 文件夹），或手动填写该应用的公开指纹。无需登录开发者账号。", 15, BLUE));
+    identityContent.addView(txt("请导入实际安装到手表上的已签名 HAP（通常位于手机内部存储 haps 文件夹；腕连快速安装也可在实际导出或保存位置选择），或手动填写该应用的公开指纹。无需登录开发者账号。", 15, BLUE));
     watchIdentityLabel = txt("", 14, BLUE);
     identityContent.addView(watchIdentityLabel);
     button(identityContent, "导入已签名 HAP", v -> importHap());
@@ -1168,7 +1168,7 @@ public final class MainActivity extends Activity {
     guide.addView(txt("手机需要读取实际安装到手表上的已签名 HAP，自动识别手表应用包名和签名公钥指纹。请勿随意删除安装包。",16,INK));
     guide.addView(bold("① 找不到 haps 文件夹或 HAP 文件？",18,INK));
     guide.addView(txt("请先在腕连（腕连社区）中检查是否开启了「安装后自动删除安装包」选项（如当前版本提供该选项），建议关闭它，再构建、签名或安装。",16,INK));
-    guide.addView(txt("已签名 HAP 通常位于手机内部存储根目录的 haps 文件夹：/storage/emulated/0/haps。打开文件管理器，进入「内部存储 → haps」，不是 Android 系统根目录。若文件夹不存在，可手动创建 haps 文件夹；也可在下载、腕连导出或签名工具指定的保存位置查找。",16,INK));
+    guide.addView(txt("已签名 HAP 通常位于手机内部存储根目录的 haps 文件夹：/storage/emulated/0/haps。打开文件管理器，进入「内部存储 → haps」，不是 Android 系统根目录。若文件夹不存在，可手动创建 haps 文件夹；也可在下载、腕连导出或签名工具指定的保存位置查找。使用腕连快速安装或华为账号登录安装时，请保留并导出实际签名后的 HAP（若该工具提供导出），不要选择原始未签名包；没有导出文件时本应用无法自动找回。",16,INK));
     guide.addView(bold("② 如果安装包已经删除",18,INK));
     guide.addView(txt("请在腕连或签名工具重新构建并签名，然后将新构建的已签名 HAP 重新安装到手表。保留这份安装包，随后在量子阅读器手机端选择完全相同的已签名 HAP。无需恢复出厂或主动卸载原应用。",16,INK));
     guide.addView(bold("③ 如何配置应用指纹",18,INK));

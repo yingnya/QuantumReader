@@ -22,12 +22,14 @@ def cms(payload,cert,key,digest):
     builder=pkcs7.PKCS7SignatureBuilder().set_data(payload).add_signer(cert,key,digest)
     if cert != ca: builder=builder.add_certificate(ca)
     return builder.sign(serialization.Encoding.DER,[pkcs7.PKCS7Options.Binary,pkcs7.PKCS7Options.NoCapabilities])
-def make_hap(app,config_app,cert_for_profile,version,alg_id,h,hobj,name):
+def profile_content(app,cert_for_profile):
+    return json.dumps({'bundle-info':{'bundle-name':app,'development-certificate':cert_for_profile.public_bytes(serialization.Encoding.PEM).decode()}}).encode()
+def make_hap(app,config_app,cert_for_profile,version,alg_id,h,hobj,name,inner=None):
     z=io.BytesIO()
     with zipfile.ZipFile(z,'w',zipfile.ZIP_STORED) as a:
-        a.writestr('config.json',json.dumps({'app':{'bundleName':config_app}}))
+        a.writestr('config.json',json.dumps({'app':{'bundleName':config_app}})) if inner is None else a.writestr('entry-debug-signed.bin',inner)
     orig=z.getvalue();e=orig.rfind(b'PK\x05\x06');cd=struct.unpack_from('<I',orig,e+16)[0]
-    profile=cms(json.dumps({'bundle-info':{'bundle-name':app,'development-certificate':cert_for_profile.public_bytes(serialization.Encoding.PEM).decode()}}).encode(),ca,ca_key,hashes.SHA256())
+    profile=cms(profile_content(app,cert_for_profile),ca,ca_key,hashes.SHA256())
     chunks=[]
     for section in (orig[:cd],orig[cd:e],orig[e:]):
         for off in range(0,len(section),1048576):
@@ -48,3 +50,47 @@ make_hap(app,app,other,2,0x201,hashlib.sha256,hashes.SHA256(),'wrong-profile-cer
 bad=bytearray(data);bad[45]^=1;(out/'tampered.hap').write_bytes(bad)
 expected=app+'_'+base64.b64encode(app_key.public_key().public_bytes(serialization.Encoding.X962,serialization.PublicFormat.UncompressedPoint)).decode()
 (out/'expected.txt').write_text(expected)
+
+# A Lite v1000 signed BIN: arbitrary, intentionally non-installable payload,
+# signed table and provisioning CMS form the exact chunk-digested prefix.
+inner_app='com.example.reader.7fixture'
+def inner_bin(package, profile_app, profile_cert=cert, corrupt_digest=False):
+    package=package.encode(); body=b'\xbe'+struct.pack('>I',len(package))+package+b'\x5a'*9300
+    profile=cms(profile_content(profile_app,profile_cert),ca,ca_key,hashes.SHA256())
+    po=len(body)+16; so=po+len(profile)
+    prefix=body+struct.pack('>IIII',0x02000000|len(profile),po,0,so)+profile
+    digest=hashlib.sha256(b''.join(hashlib.sha256(prefix[i:i+4096]).digest() for i in range(0,len(prefix),4096))).digest()
+    if corrupt_digest:digest=bytes([digest[0]^1])+digest[1:]
+    sign=cms(bytes.fromhex('31303030003000010088000600000020')+digest,cert,app_key,hashes.SHA256())
+    return prefix+sign+b'hw signed app   1000'+struct.pack('>III',16+len(profile)+len(sign)+32,2,0)
+def wrap_bin(body,name,entry='signed.bin',descriptor=False,extra_entry=False):
+    class NonSeekable(io.BytesIO):
+        def seekable(self):return False
+        def seek(self,*args):raise io.UnsupportedOperation('seek')
+    z=NonSeekable() if descriptor else io.BytesIO()
+    with zipfile.ZipFile(z,'w',zipfile.ZIP_DEFLATED) as a:
+        a.writestr(entry,body)
+        if extra_entry:a.writestr('other.txt','fixture')
+    (out/name).write_bytes(z.getvalue())
+    return z.getvalue()
+inner=inner_bin(inner_app,inner_app)
+wrap_bin(inner,'inner-only.hap')
+wrap_bin(inner,'inner-descriptor.hap',descriptor=True)
+wrap_bin(inner,'inner-debug-name.hap',entry='entry-debug-signed.bin')
+valid_dual=make_hap(inner_app,inner_app,cert,2,0x201,hashlib.sha256,hashes.SHA256(),'double-layer.hap',inner)
+wrap_bin(inner_bin(inner_app,'com.example.other'),'inner-package-mismatch.hap')
+wrap_bin(inner_bin(inner_app,inner_app,other),'inner-cert-mismatch.hap')
+wrap_bin(inner_bin(inner_app,inner_app,corrupt_digest=True),'inner-signed-wrong-digest.hap')
+mut=bytearray(inner);mut[5000]^=1;wrap_bin(mut,'inner-tampered-payload.hap')
+mut=bytearray(inner);mut[-6]^=1;wrap_bin(mut,'inner-tampered-footer.hap')
+wrap_bin(inner[:-100],'inner-truncated.hap')
+wrap_bin(b'\xbe'+struct.pack('>I',len(inner_app))+inner_app.encode()+b'unsigned'*100,'inner-unsigned.hap')
+wrap_bin(inner,'inner-extra-entry.hap',extra_entry=True)
+# Damaged outer magic must not fall back to inner signer; malformed valid-looking
+# outer with inner-only signed content must still reject.
+mut=bytearray(valid_dual);e=mut.rfind(b'PK\x05\x06');cd=struct.unpack_from('<I',mut,e+16)[0];mut[cd-20]^=1;(out/'outer-magic-damaged.hap').write_bytes(mut)
+mut=bytearray(valid_dual);mut[cd-28]^=1;(out/'outer-size-damaged.hap').write_bytes(mut)
+mut=bytearray(valid_dual);mut[cd-40]^=1;(out/'outer-cms-damaged.hap').write_bytes(mut)
+# Outer signature can be genuine while inner payload fails its independent digest.
+mut=bytearray(inner);mut[5000]^=1;make_hap(inner_app,inner_app,cert,2,0x201,hashlib.sha256,hashes.SHA256(),'double-inner-tampered.hap',mut)
+(out/'inner-expected.txt').write_text(inner_app+'_'+expected.split('_',1)[1])
