@@ -9,7 +9,7 @@
 > [!IMPORTANT]
 > **重大BUG：请立即更新至 Android v0.4.12。** 0.4.9 及更早的相关版本固定使用了开发者测试手表包名和签名公钥指纹，可能导致其他用户无法正常认证连接。新版会根据你实际安装的已签名 HAP 自动识别正确应用身份，无需登录开发者账号。请安装 0.4.12 后，在同步页导入与手表安装包完全相同的已签名 HAP。
 
-## ☁️ [国内蓝奏云下载 Android v0.4.12（最新版）](https://wwavl.lanzn.com/b00ehe5u7e) 密码：`6cgb`
+## ☁️ [国内蓝奏云下载 Android v0.4.12（最新版）](https://wwavl.lanzn.com/b00ehe8ycb) 密码：`hmrz`
 
 ## 📥 [GitHub 下载 Android v0.4.12（最新版）](https://github.com/yingnya/QuantumReader/releases/download/v0.4.12/QuantumReader-Android-v0.4.12.apk)
 
