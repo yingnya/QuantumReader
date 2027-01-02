@@ -60,7 +60,7 @@
 
 许可证：[GNU AGPL-3.0](LICENSE)。第三方素材保留各自许可证。
 
-开发者：QuantStrato
+开发者：江以晴-量子平流QuantStrato
 
 ## 项目致谢
 
